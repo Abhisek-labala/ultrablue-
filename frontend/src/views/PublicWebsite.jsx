@@ -76,6 +76,7 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [inquirySuccess, setInquirySuccess] = useState(false);
   const [activeProductFilter, setActiveProductFilter] = useState('ALL');
+  const [showAllProducts, setShowAllProducts] = useState(false);
 
   // Dynamic DB Data States
   const [products, setProducts] = useState([]);
@@ -1115,7 +1116,10 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveProductFilter(tab.id)}
+                    onClick={() => {
+                      setActiveProductFilter(tab.id);
+                      setShowAllProducts(false);
+                    }}
                     style={{
                       padding: '8px 18px',
                       borderRadius: '50px',
@@ -1135,7 +1139,7 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
               })}
             </div>
 
-            {/* 2-Row Grid View (Up to 8 Products Directly on Page, 4 Items Per Row) */}
+            {/* 2-Row Grid View (8 Products Initially, Expandable via View All) */}
             <div
               style={{
                 display: 'grid',
@@ -1145,11 +1149,55 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
                     ? 'repeat(2, minmax(0, 1fr))'
                     : '1fr',
                 gap: '24px',
-                marginBottom: '48px'
+                marginBottom: filteredPackaging.length > 8 ? '36px' : '48px'
               }}
             >
-              {filteredPackaging.slice(0, 8).map(pack => renderProductCard(pack))}
+              {(showAllProducts ? filteredPackaging : filteredPackaging.slice(0, 8)).map(pack => renderProductCard(pack))}
             </div>
+
+            {filteredPackaging.length > 8 && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (showAllProducts) {
+                      setShowAllProducts(false);
+                      scrollToSection('products');
+                    } else {
+                      setShowAllProducts(true);
+                    }
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '12px 28px',
+                    borderRadius: '50px',
+                    fontSize: '14px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    border: '1px solid var(--brand-blue)',
+                    backgroundColor: showAllProducts ? 'transparent' : 'var(--brand-blue)',
+                    color: showAllProducts ? 'var(--brand-blue)' : '#FFFFFF',
+                    boxShadow: showAllProducts ? 'none' : '0 6px 20px rgba(0, 143, 224, 0.35)',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <span>
+                    {showAllProducts
+                      ? 'Show Less'
+                      : `View All Products (${filteredPackaging.length})`}
+                  </span>
+                  <ArrowRight
+                    size={16}
+                    style={{
+                      transform: showAllProducts ? 'rotate(-90deg)' : 'none',
+                      transition: 'transform 0.2s ease'
+                    }}
+                  />
+                </button>
+              </div>
+            )}
 
           </div>
         </section>
