@@ -1784,7 +1784,7 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
               <div>
                 <span style={{ fontSize: '12px', color: themeStyles.textMuted, textTransform: 'uppercase', fontWeight: 800 }}>Manufacturing Plant</span>
                 <strong style={{ fontSize: '19px', color: themeStyles.textHeading, display: 'block', marginTop: '4px', fontWeight: 900 }}>Bhadrak, Odisha</strong>
-                <span style={{ fontSize: '12px', color: themeStyles.textMuted }}>At- Charampa, Dist- Bhadrak (756101)</span>
+                <span style={{ fontSize: '12px', color: themeStyles.textMuted }}>At- Guagan, Dist- Bhadrak (756101)</span>
               </div>
 
               <div>

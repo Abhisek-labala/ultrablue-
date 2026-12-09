@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  InventoryAPI, 
-  ProductAPI, 
-  DistributorAPI, 
-  OperatorAPI, 
-  SalesAPI, 
-  InquiryAPI, 
+import {
+  InventoryAPI,
+  ProductAPI,
+  DistributorAPI,
+  OperatorAPI,
+  SalesAPI,
+  InquiryAPI,
   PromotionAPI,
-  ReportAPI 
+  ReportAPI
 } from '../services/api';
 import { Sparkles } from 'lucide-react';
 
@@ -27,7 +27,7 @@ import { toast } from '../context/ToastContext';
 const COMPANY_INFO = {
   name: 'AYUSH GREEN ENERGY',
   tagline: 'Leading Manufacturer & Dispenser of UltraBlue+ AUS 32 DEF & Industrial Clean Fluids',
-  plantAddress: 'At- Charampa, Dist- Bhadrak, Odisha, Pin- 756101',
+  plantAddress: 'At- Guagan, Dist- Bhadrak, Odisha, Pin- 756101',
   salesHotline: '+91 8328826667 / +91 9853675971',
   email: 'info@ayushgreenenergy.com / support@ultrablueplus.com',
   gstin: '21AABCU9603R1ZM',

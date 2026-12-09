@@ -619,7 +619,7 @@ export const AdminInventoryView = ({
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '4px' }}>Address & Location Corridor</label>
               <Input
-                placeholder="e.g. Plot 42, Bhadrak Industrial Estate, Charampa"
+                placeholder="e.g. Plot 42, Bhadrak Industrial Estate, Guagan
                 value={hubForm.address}
                 onChange={e => setHubForm({ ...hubForm, address: e.target.value })}
               />
@@ -627,69 +627,69 @@ export const AdminInventoryView = ({
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
               <Button type="submit" variant="primary" size="sm" icon={Plus} loading={isSubmittingHub}>
-                Add Hub to Database
-              </Button>
-            </div>
-          </form>
-
-          {/* Existing Hubs List */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                Registered Hubs in Database ({locations.length})
-              </strong>
-            </div>
-
-            {locations.length === 0 ? (
-              <div style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px', border: '1px dashed var(--border-medium)', borderRadius: '8px' }}>
-                No hubs registered in database yet. Fill out the form above to register your first hub.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
-                {locations.map(loc => (
-                  <div
-                    key={loc.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '10px 14px',
-                      backgroundColor: 'var(--bg-app)',
-                      border: '1px solid var(--border-light)',
-                      borderRadius: '8px'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
-                        {loc.name}
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                        {loc.code ? <span style={{ fontFamily: 'monospace', marginRight: '6px' }}>[{loc.code}]</span> : null}
-                        {loc.city ? `${loc.city}, ` : ''}{loc.state || 'Odisha'} • Type: {loc.location_type || 'depot'}
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      icon={Trash2}
-                      loading={deletingHubId === loc.id}
-                      onClick={() => handleDeleteHub(loc.id, loc.name)}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button variant="secondary" onClick={() => setIsManageHubsOpen(false)}>
-              Close
+              Add Hub to Database
             </Button>
-          </div>
         </div>
-      </Modal>
+      </form>
+
+      {/* Existing Hubs List */}
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+          <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+            Registered Hubs in Database ({locations.length})
+          </strong>
+        </div>
+
+        {locations.length === 0 ? (
+          <div style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px', border: '1px dashed var(--border-medium)', borderRadius: '8px' }}>
+            No hubs registered in database yet. Fill out the form above to register your first hub.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
+            {locations.map(loc => (
+              <div
+                key={loc.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '10px 14px',
+                  backgroundColor: 'var(--bg-app)',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: '8px'
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
+                    {loc.name}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {loc.code ? <span style={{ fontFamily: 'monospace', marginRight: '6px' }}>[{loc.code}]</span> : null}
+                    {loc.city ? `${loc.city}, ` : ''}{loc.state || 'Odisha'} • Type: {loc.location_type || 'depot'}
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  icon={Trash2}
+                  loading={deletingHubId === loc.id}
+                  onClick={() => handleDeleteHub(loc.id, loc.name)}
+                >
+                  Delete
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button variant="secondary" onClick={() => setIsManageHubsOpen(false)}>
+          Close
+        </Button>
+      </div>
     </div>
+      </Modal >
+    </div >
   );
 };

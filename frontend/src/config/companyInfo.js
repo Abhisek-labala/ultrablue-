@@ -8,7 +8,7 @@ export const COMPANY_INFO = {
   manufacturer: "Ayush Green Energy",
   proprietor: "Mr. Anil Kumar Nayak",
   serviceProvider: "N&L Tech Solutions",
-  plantAddress: "At- Charampa, Dist- Bhadrak, Odisha, Pin- 756101, India",
+  plantAddress: "At- Guagan, Dist- Bhadrak, Odisha, Pin- 756101, India",
   salesHotline: "+91 9853675971",
   supportPhone: "+91 9853675971",
   email: "ayush.greenenergy1@gmail.com",

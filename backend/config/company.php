@@ -4,7 +4,7 @@ return [
     'name' => env('COMPANY_NAME', 'AYUSH GREEN ENERGY'),
     'brand' => env('COMPANY_BRAND_NAME', 'UltraBlue+ Diesel Exhaust Fluid (DEF)'),
     'tagline' => env('COMPANY_TAGLINE', 'High-Purity Genuine DEF & Industrial Lubricants for Fleets'),
-    'plant_address' => env('COMPANY_PLANT_ADDRESS', 'At- Charampa, Dist- Bhadrak, Odisha, Pin- 756101, India'),
+    'plant_address' => env('COMPANY_PLANT_ADDRESS', 'At- Guagan, Dist- Bhadrak, Odisha, Pin- 756101, India'),
     'gstin' => env('COMPANY_GSTIN', '21AABCU9603R1ZM'),
     'cin' => env('COMPANY_CIN', 'U23209OR2026PTC048912'),
     'phone' => env('COMPANY_PHONE', '+91 9853675971'),
