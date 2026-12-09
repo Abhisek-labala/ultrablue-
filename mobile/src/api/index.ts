@@ -30,6 +30,9 @@ export interface Product {
   isGstInclusive: boolean;
   packVariants?: ProductVariant[];
   description?: string;
+  bestFor?: string;
+  badge?: string;
+  imageUrl?: string;
   isActive?: boolean;
 }
 
@@ -54,7 +57,8 @@ export interface DistributorOrder {
 export interface InvoiceItem {
   sku: string;
   product_name: string;
-  qty: number;
+  qty?: number;
+  quantity?: number;
   unit_price: number;
   gst_rate: number;
   line_total: number;
@@ -66,18 +70,33 @@ export interface Invoice {
   customer_name: string;
   customer_phone: string;
   vehicle_number?: string;
-  total_amount: number;
-  gst_amount: number;
+  operator_name?: string;
+  location_name?: string;
+  subtotal?: number;
+  discount_amount?: number;
+  taxable_amount?: number;
+  cgst_amount?: number;
+  sgst_amount?: number;
+  grand_total?: number;
+  total_amount?: number;
+  gst_amount?: number;
   payment_method: string;
+  payment_status?: string;
   created_at: string;
   items?: InvoiceItem[];
 }
 
 export interface InventoryItem {
   id: string | number;
-  product_id: string | number;
+  location_id?: string;
+  product_id?: string | number;
   product_name: string;
   sku: string;
+  pack_size?: string;
+  batch_number?: string;
+  available_stock?: number;
+  reserved_stock?: number;
+  min_threshold?: number;
   stock_litres?: number;
   stock_units?: number;
   location_name?: string;
@@ -121,6 +140,9 @@ export const ProductAPI = {
       gstRate: parseFloat(p.gst_rate) || 18,
       isGstInclusive: p.is_gst_inclusive !== undefined ? Boolean(p.is_gst_inclusive) : true,
       description: p.description || p.best_for || '',
+      bestFor: p.best_for || p.description || '',
+      badge: p.badge || '',
+      imageUrl: p.image_url || p.imageUrl || '',
       isActive: p.is_active !== undefined ? Boolean(p.is_active) : true,
       packVariants: (p.pack_variants || []).map((v: any) => ({
         sku: v.sku,
@@ -205,6 +227,65 @@ export const OperatorAPI = {
   },
   getInventory: async () => {
     const res = await apiClient.get('/inventory');
+    return res.data?.data || res.data || [];
+  },
+  getReconciliations: async () => {
+    const res = await apiClient.get('/shift-reconciliations');
+    return res.data?.data || [];
+  },
+  createReconciliation: async (payload: {
+    reconcile_date: string;
+    location_id?: string;
+    location_name?: string;
+    operator_name: string;
+    bills_count: number;
+    total_revenue: number;
+    cash_amount: number;
+    upi_amount: number;
+    bank_amount: number;
+    credit_amount: number;
+    notes?: string;
+  }) => {
+    const res = await apiClient.post('/shift-reconciliations', payload);
+    return res.data;
+  },
+};
+
+// ----------------------------------------------------
+// 5. PUBLIC ENQUIRY / CONTACT US API
+// ----------------------------------------------------
+export interface EnquiryPayload {
+  name: string;
+  company_name: string;
+  phone: string;
+  email?: string | null;
+  location: string;
+  product_requested: string;
+  estimated_quantity: string;
+  message?: string | null;
+}
+
+export const EnquiryAPI = {
+  create: async (payload: EnquiryPayload) => {
+    const res = await apiClient.post('/enquiries', payload);
+    return res.data;
+  },
+};
+
+// ----------------------------------------------------
+// 6. PROMOTIONS / COUPONS API
+// ----------------------------------------------------
+export interface Promotion {
+  id: string | number;
+  title: string;
+  promo_code?: string;
+  discount_percent?: string;
+  description?: string;
+}
+
+export const PromotionAPI = {
+  getAll: async (): Promise<Promotion[]> => {
+    const res = await apiClient.get('/promotions');
     return res.data?.data || res.data || [];
   },
 };

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ComplianceController;
 use App\Http\Controllers\Api\TerritoryController;
 use App\Http\Controllers\Api\DistributorOrderController;
 use App\Http\Controllers\Api\GstController;
+use App\Http\Controllers\Api\ShiftReconciliationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -64,6 +65,10 @@ Route::post('/inventory/refill', [InventoryController::class, 'refill']);
 Route::get('/invoices', [InvoiceController::class, 'index']);
 Route::post('/invoices/create', [InvoiceController::class, 'store']);
 Route::get('/invoices/{id}/pdf', [InvoiceController::class, 'downloadPdf']);
+
+// Shift Reconciliations
+Route::get('/shift-reconciliations', [ShiftReconciliationController::class, 'index']);
+Route::post('/shift-reconciliations', [ShiftReconciliationController::class, 'store']);
 
 // Distributor Management
 Route::get('/distributors', [DistributorController::class, 'index']);

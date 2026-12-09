@@ -21,7 +21,9 @@ import {
   MapPin,
   LogIn,
   Search,
-  Loader2
+  Loader2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { AuthAPI, GstAPI } from '../services/api';
 import { ROLES, ROLE_LABELS } from '../config/roles';
@@ -111,6 +113,9 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
   // Login Form State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   // Registration Form State
@@ -652,14 +657,14 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     style={{
                       width: '100%',
-                      padding: '10px 12px 10px 34px',
+                      padding: '10px 38px 10px 34px',
                       borderRadius: '10px',
                       border: `1px solid ${borderColor}`,
                       backgroundColor: isDark ? 'rgba(2, 7, 18, 0.6)' : '#FFFFFF',
@@ -670,6 +675,27 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                     }}
                   />
                   <Lock size={15} color={textMuted} style={{ position: 'absolute', left: '10px', top: '11px' }} />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(prev => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute',
+                      right: '8px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      padding: '4px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: textMuted
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
                 </div>
               </div>
 
@@ -989,14 +1015,14 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                   </label>
                   <div style={{ position: 'relative' }}>
                     <input
-                      type="password"
+                      type={showRegPassword ? 'text' : 'password'}
                       required
                       value={regForm.password}
                       onChange={e => setRegForm({ ...regForm, password: e.target.value })}
                       placeholder="••••••••"
                       style={{
                         width: '100%',
-                        padding: '9px 10px 9px 30px',
+                        padding: '9px 34px 9px 30px',
                         borderRadius: '8px',
                         border: `1px solid ${borderColor}`,
                         backgroundColor: isDark ? 'rgba(2, 7, 18, 0.6)' : '#FFFFFF',
@@ -1007,6 +1033,27 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                       }}
                     />
                     <Lock size={13} color={textMuted} style={{ position: 'absolute', left: '9px', top: '10px' }} />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword(prev => !prev)}
+                      aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                      style={{
+                        position: 'absolute',
+                        right: '6px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        padding: '4px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: textMuted
+                      }}
+                    >
+                      {showRegPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
                   </div>
                 </div>
 
@@ -1016,14 +1063,14 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                   </label>
                   <div style={{ position: 'relative' }}>
                     <input
-                      type="password"
+                      type={showConfirmPassword ? 'text' : 'password'}
                       required
                       value={regForm.confirmPassword}
                       onChange={e => setRegForm({ ...regForm, confirmPassword: e.target.value })}
                       placeholder="••••••••"
                       style={{
                         width: '100%',
-                        padding: '9px 10px 9px 30px',
+                        padding: '9px 34px 9px 30px',
                         borderRadius: '8px',
                         border: `1px solid ${borderColor}`,
                         backgroundColor: isDark ? 'rgba(2, 7, 18, 0.6)' : '#FFFFFF',
@@ -1034,6 +1081,27 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                       }}
                     />
                     <Lock size={13} color={textMuted} style={{ position: 'absolute', left: '9px', top: '10px' }} />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(prev => !prev)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      style={{
+                        position: 'absolute',
+                        right: '6px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        padding: '4px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: textMuted
+                      }}
+                    >
+                      {showConfirmPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
                   </div>
                 </div>
               </div>

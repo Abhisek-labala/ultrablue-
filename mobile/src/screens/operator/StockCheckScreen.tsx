@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,21 +16,21 @@ export const StockCheckScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const fetchStock = async () => {
+  const fetchStock = useCallback(async () => {
     try {
       const data = await OperatorAPI.getInventory();
-      setInventory(data);
+      setInventory(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Stock fetch error:', err);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchStock();
-  }, []);
+  }, [fetchStock]);
 
   if (loading) {
     return (
@@ -46,54 +46,121 @@ export const StockCheckScreen = () => {
       <FlatList
         data={inventory}
         keyExtractor={(item, idx) => String(item.id || idx)}
-        contentContainerStyle={{ padding: 16 }}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchStock(); }} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              fetchStock();
+            }}
+            tintColor={Colors.accent}
+          />
         }
         ListHeaderComponent={
           <View style={styles.headerCard}>
-            <Ionicons name="cube-outline" size={24} color={Colors.accent} />
-            <Text style={styles.headerTitle}>Active Depot Inventory</Text>
-            <Text style={styles.headerSub}>
-              Monitors real-time dispensing tank litres and available packed units.
-            </Text>
+            <Ionicons name="cube-outline" size={22} color={Colors.accent} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.headerTitle}>Depot Stock Levels</Text>
+              <Text style={styles.headerSub}>
+                Live available stock per product pack & depot batch.
+              </Text>
+            </View>
           </View>
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="file-tray-outline" size={48} color={Colors.textMuted} />
+            <Ionicons name="file-tray-outline" size={44} color={Colors.textMuted} />
             <Text style={styles.emptyTitle}>No Stock Records Found</Text>
-            <Text style={styles.emptySub}>Please check depot location configuration in backend.</Text>
+            <Text style={styles.emptySub}>
+              Pull down to refresh or check depot allocations.
+            </Text>
           </View>
         }
         renderItem={({ item }) => {
-          const litres = parseFloat(String(item.stock_litres || 0));
-          const units = parseInt(String(item.stock_units || 0), 10);
-          const isLow = litres < 200 && units < 10;
+          const available =
+            parseFloat(
+              String(
+                item.available_stock ??
+                  item.stock_units ??
+                  item.stock_litres ??
+                  0
+              )
+            ) || 0;
+          const reserved = parseFloat(String(item.reserved_stock ?? 0)) || 0;
+          const minThreshold = parseFloat(String(item.min_threshold ?? 20)) || 20;
+
+          const isOut = available <= 0;
+          const isLow = !isOut && available <= minThreshold;
+
+          const statusLabel = isOut
+            ? 'Out of Stock'
+            : isLow
+            ? 'Low Stock'
+            : 'In Stock';
+
+          const badgeStyle = isOut
+            ? styles.badgeOut
+            : isLow
+            ? styles.badgeLow
+            : styles.badgeNormal;
+          const badgeTextStyle = isOut
+            ? styles.badgeTextOut
+            : isLow
+            ? styles.badgeTextLow
+            : styles.badgeTextNormal;
 
           return (
             <View style={styles.card}>
               <View style={styles.cardTop}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.productName}>{item.product_name || 'UltraBlue+ DEF'}</Text>
-                  <Text style={styles.skuText}>SKU: {item.sku || 'DEF-BULK'}</Text>
+                  <Text style={styles.productName}>
+                    {item.product_name || 'UltraBlue+ DEF'}
+                    {item.pack_size ? ` (${item.pack_size})` : ''}
+                  </Text>
+                  <Text style={styles.skuText}>
+                    {item.sku || 'SKU'}
+                    {item.location_name ? `  •  ${item.location_name}` : ''}
+                  </Text>
                 </View>
-                <View style={[styles.badge, isLow ? styles.badgeLow : styles.badgeNormal]}>
-                  <Text style={[styles.badgeText, isLow ? styles.badgeTextLow : styles.badgeTextNormal]}>
-                    {isLow ? 'Low Stock' : 'Optimal'}
+
+                <View style={[styles.badge, badgeStyle]}>
+                  <Text style={[styles.badgeText, badgeTextStyle]}>
+                    {statusLabel}
                   </Text>
                 </View>
               </View>
 
               <View style={styles.metricsRow}>
                 <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Bulk Tank Volume</Text>
-                  <Text style={styles.metricValue}>{litres.toLocaleString()} L</Text>
+                  <Text style={styles.metricLabel}>Available Stock</Text>
+                  <Text
+                    style={[
+                      styles.metricValue,
+                      isOut && { color: Colors.danger },
+                    ]}
+                  >
+                    {available.toLocaleString('en-IN')}
+                  </Text>
                 </View>
+
                 <View style={styles.divider} />
+
                 <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Packed Units</Text>
-                  <Text style={styles.metricValue}>{units} Units</Text>
+                  <Text style={styles.metricLabel}>Reserved</Text>
+                  <Text style={styles.metricValue}>
+                    {reserved.toLocaleString('en-IN')}
+                  </Text>
+                </View>
+
+                <View style={styles.divider} />
+
+                <View style={styles.metric}>
+                  <Text style={styles.metricLabel}>Batch</Text>
+                  <Text style={styles.batchValue} numberOfLines={1}>
+                    {item.batch_number || '—'}
+                  </Text>
                 </View>
               </View>
             </View>
@@ -109,10 +176,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
+  listContent: {
+    padding: 16,
+    gap: 12,
+  },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: Colors.background,
   },
   loadingText: {
     marginTop: 10,
@@ -120,18 +192,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   headerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     backgroundColor: Colors.surface,
     borderRadius: 14,
-    padding: 16,
-    marginBottom: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: Colors.border,
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: Colors.primary,
-    marginTop: 6,
+    fontSize: 15,
+    fontWeight: '800',
+    color: Colors.text,
   },
   headerSub: {
     fontSize: 12,
@@ -140,86 +213,102 @@ const styles = StyleSheet.create({
   },
   emptyContainer: {
     alignItems: 'center',
-    marginTop: 40,
+    paddingVertical: 48,
+    gap: 8,
   },
   emptyTitle: {
     fontSize: 15,
-    fontWeight: 'bold',
-    color: Colors.primary,
-    marginTop: 10,
+    fontWeight: '700',
+    color: Colors.text,
   },
   emptySub: {
-    fontSize: 12,
+    fontSize: 13,
     color: Colors.textSecondary,
-    marginTop: 4,
+    textAlign: 'center',
   },
   card: {
     backgroundColor: Colors.surface,
     borderRadius: 14,
-    padding: 16,
-    marginBottom: 12,
+    padding: 14,
     borderWidth: 1,
     borderColor: Colors.border,
+    gap: 12,
   },
   cardTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
+    alignItems: 'flex-start',
+    gap: 10,
   },
   productName: {
     fontSize: 15,
-    fontWeight: 'bold',
-    color: Colors.primary,
+    fontWeight: '800',
+    color: Colors.text,
   },
   skuText: {
-    fontSize: 11,
-    color: Colors.textMuted,
+    fontSize: 12,
+    color: Colors.textSecondary,
     marginTop: 2,
   },
   badge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 12,
   },
   badgeNormal: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: Colors.successLight,
   },
   badgeLow: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: Colors.warningLight,
+  },
+  badgeOut: {
+    backgroundColor: Colors.dangerLight,
   },
   badgeText: {
     fontSize: 11,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   badgeTextNormal: {
-    color: '#15803D',
+    color: Colors.success,
   },
   badgeTextLow: {
-    color: '#B91C1C',
+    color: Colors.warning,
+  },
+  badgeTextOut: {
+    color: Colors.danger,
   },
   metricsRow: {
     flexDirection: 'row',
-    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    backgroundColor: Colors.background,
     borderRadius: 10,
-    padding: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
   },
   metric: {
     flex: 1,
     alignItems: 'center',
   },
-  divider: {
-    width: 1,
-    backgroundColor: Colors.border,
-  },
   metricLabel: {
     fontSize: 11,
     color: Colors.textSecondary,
-    marginBottom: 4,
+    fontWeight: '600',
   },
   metricValue: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '900',
     color: Colors.primary,
+    marginTop: 2,
+  },
+  batchValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.text,
+    marginTop: 4,
+  },
+  divider: {
+    width: 1,
+    height: 28,
+    backgroundColor: Colors.border,
   },
 });

@@ -105,6 +105,25 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
   const [partPaymentMethod, setPartPaymentMethod] = useState('UPI');
   const [paymentRef, setPaymentRef] = useState('');
 
+  // Shift Summary Filter State ('today' | 'weekly' | 'monthly' | 'custom') in IST (Asia/Kolkata)
+  const toIstDateKey = (val) => {
+    const d = val ? new Date(val) : new Date();
+    if (isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(d);
+  };
+  const todayIso = toIstDateKey(new Date());
+  const [shiftFilter, setShiftFilter] = useState('today');
+  const [shiftCustomFrom, setShiftCustomFrom] = useState(todayIso);
+  const [shiftCustomTo, setShiftCustomTo] = useState(todayIso);
+  const [isReconcileModalOpen, setIsReconcileModalOpen] = useState(false);
+  const [reconciliations, setReconciliations] = useState([]);
+  const [isSavingReconcile, setIsSavingReconcile] = useState(false);
+
   // Approved B2B Distributor Orders State
   const [approvedOrders, setApprovedOrders] = useState([]);
   const [selectedDistributorOrder, setSelectedDistributorOrder] = useState(null);
@@ -278,8 +297,12 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
           }
         }
       } else if (currentTab === 'sales_history' || currentTab === 'shift_summary') {
-        const invs = await SalesAPI.getAllInvoices().catch(() => []);
+        const [invs, recs] = await Promise.all([
+          SalesAPI.getAllInvoices().catch(() => []),
+          currentTab === 'shift_summary' ? SalesAPI.getReconciliations().catch(() => []) : Promise.resolve(null)
+        ]);
         setInvoices(invs || []);
+        if (recs) setReconciliations(recs);
       }
     } catch (e) {
       console.error('Error fetching terminal data:', e);
@@ -688,7 +711,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
           vehicleNo: finalVehicle,
           location: locations.find(l => l.id === selectedLocation)?.name || '',
           operatorName: currentOperatorName,
-          date: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          date: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }),
           items: cartItems.map(item => {
             const price = parseFloat(item.unitPrice || 0);
             const q = parseInt(item.qty, 10) || 1;
@@ -750,11 +773,53 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
     : invoices;
 
   // Shift Calculations
-  const shiftInvoicesCount = operatorInvoices.length;
-  const shiftRevenue = operatorInvoices.reduce((acc, inv) => acc + (parseFloat(inv.grandTotal) || 0), 0);
-  const shiftTaxCollected = operatorInvoices.reduce((acc, inv) => acc + ((parseFloat(inv.cgst) || 0) + (parseFloat(inv.sgst) || 0)), 0);
-  const upiTotal = operatorInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('upi')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
-  const cashTotal = operatorInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('cash')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+  const shiftFilteredInvoices = operatorInvoices.filter(inv => {
+    const raw = inv.rawCreatedAt || inv.createdAt || inv.date;
+    const invKey = toIstDateKey(raw);
+    if (!invKey) return false;
+
+    const now = new Date();
+    const todayKey = toIstDateKey(now);
+
+    if (shiftFilter === 'today') {
+      return invKey === todayKey;
+    }
+    if (shiftFilter === 'weekly') {
+      const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+      const weekStartKey = toIstDateKey(weekAgo);
+      return invKey >= weekStartKey && invKey <= todayKey;
+    }
+    if (shiftFilter === 'monthly') {
+      const monthPrefix = todayKey.slice(0, 7); // YYYY-MM in IST
+      return invKey.startsWith(monthPrefix) && invKey <= todayKey;
+    }
+    if (shiftFilter === 'custom') {
+      const fromKey = shiftCustomFrom || todayKey;
+      const toKey = shiftCustomTo || todayKey;
+      return invKey >= fromKey && invKey <= toKey;
+    }
+    return true;
+  });
+
+  const shiftInvoicesCount = shiftFilteredInvoices.length;
+  const shiftRevenue = shiftFilteredInvoices.reduce((acc, inv) => acc + (parseFloat(inv.grandTotal) || 0), 0);
+  const shiftTaxCollected = shiftFilteredInvoices.reduce((acc, inv) => acc + ((parseFloat(inv.cgst) || 0) + (parseFloat(inv.sgst) || 0)), 0);
+  const upiTotal = shiftFilteredInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('upi')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+  const cashTotal = shiftFilteredInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('cash')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+  const bankTotal = shiftFilteredInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('bank')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+  const creditTotal = shiftFilteredInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('credit')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+
+  // Current Date (Today Only in IST) Totals for End Shift & Reconcile
+  const todayShiftInvoices = operatorInvoices.filter(inv => {
+    const raw = inv.rawCreatedAt || inv.createdAt || inv.date;
+    return toIstDateKey(raw) === todayIso;
+  });
+  const todayBillsCount = todayShiftInvoices.length;
+  const todayRevenue = todayShiftInvoices.reduce((acc, inv) => acc + (parseFloat(inv.grandTotal) || 0), 0);
+  const todayUpiTotal = todayShiftInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('upi')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+  const todayCashTotal = todayShiftInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('cash')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+  const todayBankTotal = todayShiftInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('bank')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
+  const todayCreditTotal = todayShiftInvoices.filter(i => (i.paymentMethod || '').toLowerCase().includes('credit')).reduce((acc, i) => acc + (parseFloat(i.grandTotal) || 0), 0);
 
   const filteredStock = locationInventory.filter(item =>
     !stockSearchQuery ||
@@ -2109,6 +2174,74 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
       {/* ========================================================================= */}
       {currentTab === 'shift_summary' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+          {/* Period Filter Bar: Today | Weekly | Monthly | Custom */}
+          <div className="ub-card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {[
+                { id: 'today', label: 'Today' },
+                { id: 'weekly', label: 'Weekly (7D)' },
+                { id: 'monthly', label: 'Monthly' },
+                { id: 'custom', label: 'Custom' }
+              ].map(f => {
+                const active = shiftFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setShiftFilter(f.id)}
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: '8px',
+                      border: active ? '1.5px solid var(--text-link)' : '1px solid var(--border-medium)',
+                      backgroundColor: active ? 'rgba(0, 143, 224, 0.14)' : 'var(--bg-surface)',
+                      color: active ? 'var(--text-link)' : 'var(--text-secondary)',
+                      fontWeight: active ? 800 : 600,
+                      fontSize: '12px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {shiftFilter === 'custom' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>From:</label>
+                <input
+                  type="date"
+                  value={shiftCustomFrom}
+                  onChange={e => setShiftCustomFrom(e.target.value)}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border-medium)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                    colorScheme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
+                  }}
+                />
+                <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>To:</label>
+                <input
+                  type="date"
+                  value={shiftCustomTo}
+                  onChange={e => setShiftCustomTo(e.target.value)}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border-medium)',
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                    colorScheme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
             <KPICard
               title="Shift Total Invoices"
@@ -2145,10 +2278,20 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
           </div>
 
           <div className="ub-card" style={{ padding: '20px' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-navy-primary)', marginBottom: '12px' }}>
-              Shift Details & Operator Ledger
-            </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', fontSize: '13px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+              <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-navy-primary)', margin: 0 }}>
+                Shift Details & Operator Ledger
+              </h3>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={CheckCircle2}
+                onClick={() => setIsReconcileModalOpen(true)}
+              >
+                End Shift & Reconcile (Today)
+              </Button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', fontSize: '13px' }}>
               <div style={{ padding: '10px 14px', backgroundColor: 'var(--bg-app)', borderRadius: '6px' }}>
                 <span style={{ color: 'var(--text-muted)', fontSize: '11px', display: 'block' }}>Active Operator</span>
                 <strong>{currentOperatorName}</strong>
@@ -2165,8 +2308,138 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                 <span style={{ color: 'var(--text-muted)', fontSize: '11px', display: 'block' }}>UPI QR Collections</span>
                 <strong>₹ {upiTotal.toLocaleString('en-IN')}</strong>
               </div>
+              <div style={{ padding: '10px 14px', backgroundColor: 'var(--bg-app)', borderRadius: '6px' }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '11px', display: 'block' }}>Bank Transfer</span>
+                <strong>₹ {bankTotal.toLocaleString('en-IN')}</strong>
+              </div>
+              <div style={{ padding: '10px 14px', backgroundColor: 'var(--bg-app)', borderRadius: '6px' }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '11px', display: 'block' }}>Revolving Credit</span>
+                <strong>₹ {creditTotal.toLocaleString('en-IN')}</strong>
+              </div>
             </div>
           </div>
+
+          {/* Saved Shift Reconciliations History */}
+          {reconciliations.length > 0 && (
+            <div className="ub-card" style={{ padding: '20px' }}>
+              <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-navy-primary)', marginBottom: '12px' }}>
+                Saved Shift Reconciliations
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {reconciliations.slice(0, 8).map(rec => (
+                  <div
+                    key={rec.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                      padding: '10px 14px',
+                      backgroundColor: 'var(--bg-app)',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-light)',
+                      fontSize: '12px'
+                    }}
+                  >
+                    <div>
+                      <strong style={{ color: 'var(--text-link)' }}>{rec.reconcile_code}</strong>
+                      <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
+                        {rec.reconcile_date} • {rec.operator_name} • {rec.bills_count} Bills
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        Cash ₹{Number(rec.cash_amount || 0).toLocaleString('en-IN')} | UPI ₹{Number(rec.upi_amount || 0).toLocaleString('en-IN')} | Bank ₹{Number(rec.bank_amount || 0).toLocaleString('en-IN')} | Credit ₹{Number(rec.credit_amount || 0).toLocaleString('en-IN')}
+                      </span>
+                      <strong style={{ fontSize: '13px' }}>
+                        ₹{Number(rec.total_revenue || 0).toLocaleString('en-IN')}
+                      </strong>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <Modal
+            isOpen={isReconcileModalOpen}
+            onClose={() => setIsReconcileModalOpen(false)}
+            title="End Shift & Daily Reconciliation"
+            subtitle={`Current Date Only (${new Date().toLocaleDateString('en-IN', { dateStyle: 'medium' })})`}
+            maxWidth="480px"
+            icon={CheckCircle2}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: 'var(--bg-app)', border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Today's Invoices</span>
+                <strong>{todayBillsCount} Bills</strong>
+              </div>
+              <div style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: 'var(--bg-app)', border: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Today's Total Revenue</span>
+                <strong style={{ color: 'var(--text-link)' }}>₹ {todayRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12px' }}>
+                <div style={{ padding: '10px', borderRadius: '8px', backgroundColor: 'var(--bg-app)' }}>
+                  <div style={{ color: 'var(--text-muted)' }}>Cash Handover</div>
+                  <strong>₹ {todayCashTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                </div>
+                <div style={{ padding: '10px', borderRadius: '8px', backgroundColor: 'var(--bg-app)' }}>
+                  <div style={{ color: 'var(--text-muted)' }}>UPI / QR</div>
+                  <strong>₹ {todayUpiTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                </div>
+                <div style={{ padding: '10px', borderRadius: '8px', backgroundColor: 'var(--bg-app)' }}>
+                  <div style={{ color: 'var(--text-muted)' }}>Bank Transfer</div>
+                  <strong>₹ {todayBankTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                </div>
+                <div style={{ padding: '10px', borderRadius: '8px', backgroundColor: 'var(--bg-app)' }}>
+                  <div style={{ color: 'var(--text-muted)' }}>Revolving Credit</div>
+                  <strong>₹ {todayCreditTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '8px' }}>
+                <Button variant="secondary" onClick={() => setIsReconcileModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  icon={CheckCircle2}
+                  disabled={isSavingReconcile}
+                  onClick={async () => {
+                    try {
+                      setIsSavingReconcile(true);
+                      const depotObj = locations.find(l => l.id === selectedLocation);
+                      const saved = await SalesAPI.createReconciliation({
+                        reconcile_date: todayIso,
+                        location_id: selectedLocation || null,
+                        location_name: depotObj?.name || 'Central Plant Depot',
+                        operator_name: currentOperatorName,
+                        bills_count: todayBillsCount,
+                        total_revenue: todayRevenue,
+                        cash_amount: todayCashTotal,
+                        upi_amount: todayUpiTotal,
+                        bank_amount: todayBankTotal,
+                        credit_amount: todayCreditTotal
+                      });
+                      setReconciliations(prev =>
+                        prev.some(r => r.id === saved.id)
+                          ? prev.map(r => (r.id === saved.id ? saved : r))
+                          : [saved, ...prev]
+                      );
+                      setIsReconcileModalOpen(false);
+                      toast.success(`Shift reconciled & saved (${saved.reconcile_code}).`);
+                    } catch (err) {
+                      toast.error(err.message || 'Failed to save shift reconciliation.');
+                    } finally {
+                      setIsSavingReconcile(false);
+                    }
+                  }}
+                >
+                  {isSavingReconcile ? 'Saving...' : 'Confirm & Settle Shift'}
+                </Button>
+              </div>
+            </div>
+          </Modal>
         </div>
       )}
 

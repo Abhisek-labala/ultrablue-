@@ -1,7 +1,47 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Alert, Linking } from 'react-native';
+import { Alert, Image, Linking } from 'react-native';
 import { COMPANY_INFO, numberToWords } from '../config/companyInfo';
+
+const BRAND_LOGO_ASSET = require('../../assets/images/ultrablue_brand_logo.png');
+const COMPANY_LOGO_ASSET = require('../../assets/images/ayush_green_energy_logo.jpg');
+
+interface ReceiptLogos {
+  brandLogoUri: string;
+  companyLogoUri: string;
+}
+
+let cachedLogos: ReceiptLogos | null = null;
+
+const assetToDataUri = async (assetModule: number): Promise<string> => {
+  try {
+    const resolved = Image.resolveAssetSource(assetModule);
+    if (!resolved?.uri) return '';
+    const response = await fetch(resolved.uri);
+    const blob = await response.blob();
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () =>
+        resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return '';
+  }
+};
+
+const resolveLogoDataUris = async (): Promise<ReceiptLogos> => {
+  if (cachedLogos && (cachedLogos.brandLogoUri || cachedLogos.companyLogoUri)) {
+    return cachedLogos;
+  }
+  const [brandLogoUri, companyLogoUri] = await Promise.all([
+    assetToDataUri(BRAND_LOGO_ASSET),
+    assetToDataUri(COMPANY_LOGO_ASSET),
+  ]);
+  cachedLogos = { brandLogoUri, companyLogoUri };
+  return cachedLogos;
+};
 
 export interface InvoiceReceiptItem {
   name: string;
@@ -31,26 +71,41 @@ export interface InvoiceReceiptData {
   grandTotal: number;
 }
 
-export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
+export const generateReceiptHtml = (
+  data: InvoiceReceiptData,
+  logos: ReceiptLogos = { brandLogoUri: '', companyLogoUri: '' }
+): string => {
   const itemsRows = data.items
     .map(
-      (item, idx) => `
-      <tr style="border-bottom: 1px solid #E2E8F0; background-color: ${idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC'};">
-        <td style="padding: 8px 10px; color: #64748B; font-size: 11px;">${idx + 1}</td>
-        <td style="padding: 8px 10px;">
-          <strong style="color: #0F172A; font-size: 12px;">${item.name}</strong>
-          ${item.sku ? `<div style="font-size: 10px; color: #0284C7; font-weight: 600;">SKU: ${item.sku}</div>` : ''}
+      (item, idx) => {
+        const qty = item.qty ?? (item as any).quantity ?? 1;
+        return `
+      <tr style="border-bottom: 1px solid #E2E8F0; background-color: ${idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC'}; page-break-inside: avoid;">
+        <td style="padding: 5px 7px; color: #64748B; font-size: 10px; vertical-align: top;">${idx + 1}</td>
+        <td style="padding: 5px 7px; vertical-align: top;">
+          <strong style="color: #0F172A; font-size: 10.5px;">${item.name}</strong>
+          ${item.sku ? `<div style="font-size: 9px; color: #0284C7; font-weight: 600;">SKU: ${item.sku}</div>` : ''}
         </td>
-        <td style="padding: 8px 10px; text-align: center; font-family: monospace; font-size: 11px; font-weight: 600;">${item.hsn || '31021000'}</td>
-        <td style="padding: 8px 10px; text-align: center; font-weight: 800; color: #0369A1; font-size: 12px;">${item.qty}</td>
-        <td style="padding: 8px 10px; text-align: right; font-size: 11px;">₹ ${item.unitPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        <td style="padding: 8px 10px; text-align: right; font-weight: 800; font-size: 12px;">₹ ${item.total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        <td style="padding: 5px 7px; text-align: center; font-family: monospace; font-size: 10px; font-weight: 600; vertical-align: top; white-space: nowrap;">${item.hsn || '31021000'}</td>
+        <td style="padding: 5px 7px; text-align: center; font-weight: 800; color: #0369A1; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${qty}</td>
+        <td style="padding: 5px 7px; text-align: right; font-size: 10px; vertical-align: top; white-space: nowrap;">₹ ${item.unitPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        <td style="padding: 5px 7px; text-align: right; font-weight: 800; font-size: 10.5px; vertical-align: top; white-space: nowrap;">₹ ${item.total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
       </tr>
-    `
+    `;
+      }
     )
     .join('');
 
   const amountInWords = numberToWords(data.grandTotal);
+  const rawBreakdownTotal = data.taxable + data.cgst + data.sgst;
+  const roundOffDiff = Math.round((data.grandTotal - rawBreakdownTotal) * 100) / 100;
+  const roundOffRow =
+    Math.abs(roundOffDiff) > 0.001
+      ? `<tr>
+           <td style="color: #64748B; padding: 2px 0;">Round Off:</td>
+           <td style="text-align: right; color: ${roundOffDiff >= 0 ? '#16A34A' : '#D97706'};"><strong>${roundOffDiff >= 0 ? '+' : '-'} ₹ ${Math.abs(roundOffDiff).toFixed(2)}</strong></td>
+         </tr>`
+      : '';
 
   return `
     <!DOCTYPE html>
@@ -60,36 +115,39 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
         <style>
           @page {
             size: A4 portrait;
-            margin: 6mm 8mm;
+            margin: 5mm 6mm;
           }
           * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           body {
             background-color: #FFFFFF;
             color: #0F172A;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            padding: 16px;
-            font-size: 11px;
-            line-height: 1.45;
+            padding: 0;
+            font-size: 10px;
+            line-height: 1.3;
           }
           .printable-invoice-container {
             border: 1.5px solid #0056D2;
-            border-radius: 8px;
-            padding: 20px 24px;
+            border-radius: 6px;
+            padding: 12px 14px;
             background-color: #FFFFFF;
             max-width: 800px;
             margin: 0 auto;
+            page-break-inside: avoid;
           }
           .invoice-header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             border-bottom: 2px solid #0056D2;
-            padding-bottom: 14px;
-            margin-bottom: 14px;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
           }
           .brand-title {
             font-size: 18px;
@@ -116,46 +174,54 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background-color: #0056D2;
-            color: #FFFFFF;
-            padding: 7px 12px;
+            background-color: #0056D2 !important;
+            color: #FFFFFF !important;
+            padding: 5px 10px;
             border-radius: 4px;
-            margin-bottom: 14px;
+            margin-bottom: 8px;
           }
           .stamp-band-title {
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 900;
             letter-spacing: 0.05em;
             text-transform: uppercase;
+            color: #FFFFFF !important;
           }
           .stamp-badge {
-            background-color: #FFFFFF;
-            color: #0056D2;
+            background-color: #FFFFFF !important;
+            color: #0056D2 !important;
             padding: 2px 8px;
             border-radius: 10px;
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 800;
           }
           .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 10px;
+            margin-bottom: 10px;
           }
           .info-panel {
+            width: 49%;
             border: 1px solid #E2E8F0;
             border-radius: 6px;
-            padding: 10px;
+            padding: 8px 10px;
             background-color: #F8FAFC;
+            font-size: 10px;
+          }
+          .info-panel td {
+            padding: 1.5px 0;
+            vertical-align: top;
           }
           .info-panel-title {
-            font-size: 10.5px;
+            font-size: 9.5px;
             font-weight: 800;
             color: #0056D2;
             text-transform: uppercase;
             border-bottom: 1px solid #E2E8F0;
-            padding-bottom: 4px;
-            margin-bottom: 6px;
+            padding-bottom: 3px;
+            margin-bottom: 4px;
           }
           table {
             width: 100%;
@@ -165,54 +231,65 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
             border: 1px solid #CBD5E1;
             border-radius: 4px;
             overflow: hidden;
-            margin-bottom: 14px;
+            margin-bottom: 8px;
           }
           .table-header {
-            background-color: #0056D2;
-            color: #FFFFFF;
-            font-size: 10px;
+            background-color: #0056D2 !important;
+            color: #FFFFFF !important;
+            font-size: 9.5px;
             text-transform: uppercase;
             letter-spacing: 0.04em;
           }
           .table-header th {
-            padding: 8px 10px;
+            padding: 5px 7px;
+            background-color: #0056D2 !important;
+            color: #FFFFFF !important;
           }
           .summary-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
             border-top: 1px solid #CBD5E1;
-            padding-top: 12px;
+            padding-top: 10px;
+            page-break-inside: avoid;
+          }
+          .summary-col-left {
+            width: 49%;
+          }
+          .summary-col-right {
+            width: 49%;
           }
           .words-box {
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 800;
             color: #0F172A;
             background-color: #F8FAFC;
-            padding: 8px 10px;
+            padding: 6px 8px;
             border-radius: 6px;
             border: 1px solid #E2E8F0;
-            margin-top: 4px;
+            margin-top: 3px;
           }
           .total-highlight {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background-color: #0056D2;
-            color: #FFFFFF;
-            padding: 8px 12px;
+            background-color: #0056D2 !important;
+            color: #FFFFFF !important;
+            padding: 6px 10px;
             border-radius: 6px;
-            margin-top: 6px;
+            margin-top: 4px;
           }
           .footer-row {
-            margin-top: 18px;
+            margin-top: 10px;
             border-top: 1.5px solid #0056D2;
-            padding-top: 10px;
+            padding-top: 7px;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            font-size: 9.5px;
+            font-size: 9px;
             color: #64748B;
+            page-break-inside: avoid;
           }
         </style>
       </head>
@@ -221,23 +298,26 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
           <!-- Header -->
           <div class="invoice-header">
             <div>
-              <div class="brand-title">${COMPANY_INFO.brandName} • ${COMPANY_INFO.name}</div>
+              ${
+                logos.brandLogoUri
+                  ? `<img src="${logos.brandLogoUri}" alt="${COMPANY_INFO.brandName}" style="height: 44px; width: auto; object-fit: contain; margin-bottom: 8px; display: block;" />`
+                  : `<div class="brand-title">${COMPANY_INFO.brandName}</div>`
+              }
+              <div class="brand-title" style="font-size: 17px; margin-top: 2px;">${COMPANY_INFO.name}</div>
               <div class="plant-address">${COMPANY_INFO.plantAddress}</div>
-              <div style="font-size: 10px; color: #0284C7; margin-top: 2px; font-weight: 600;">
-                Licensed under ${COMPANY_INFO.isStandard} (${COMPANY_INFO.bisLicense})
-              </div>
             </div>
-            <div class="statutory-box">
-              <div><span style="color: #64748B;">GSTIN:</span> <strong style="font-family: monospace; color: #0056D2; font-size: 11.5px;">${COMPANY_INFO.gstin}</strong></div>
+            <div class="statutory-box" style="border-radius: 8px; padding: 10px 14px; min-width: 210px;">
+              <div><span style="color: #64748B;">GSTIN:</span> <strong style="font-family: monospace; color: #0056D2; font-size: 12px;">${COMPANY_INFO.gstin}</strong></div>
               <div><span style="color: #64748B;">CIN:</span> <span style="font-family: monospace; font-weight: 600;">${COMPANY_INFO.cin}</span></div>
-              <div style="color: #64748B; font-size: 9.5px; margin-top: 3px;">Support: ${COMPANY_INFO.supportPhone}</div>
+              <div style="color: #64748B; font-size: 10px; margin-top: 4px;">Helpline: ${COMPANY_INFO.supportPhone}</div>
+              <div style="color: #64748B; font-size: 10px;">Email: ${COMPANY_INFO.email}</div>
             </div>
           </div>
 
           <!-- Title Stamp Band -->
           <div class="stamp-band">
-            <span class="stamp-band-title">TAX INVOICE & DISPENSING SLIP</span>
-            <span class="stamp-badge">ORIGINAL FOR RECIPIENT</span>
+            <span class="stamp-band-title">TAX INVOICE &amp; DISPENSING SLIP</span>
+            <span class="stamp-badge">&#10003; ORIGINAL FOR RECIPIENT</span>
           </div>
 
           <!-- Info Grid -->
@@ -275,15 +355,15 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
                   <td style="color: #64748B; width: 100px;">Customer Name:</td>
                   <td><strong style="color: #0F172A;">${data.customerName}</strong></td>
                 </tr>
-                <tr>
-                  <td style="color: #64748B;">Mobile / Phone:</td>
-                  <td><strong>${data.customerPhone}</strong></td>
-                </tr>
                 ${data.vehicleNumber ? `
                 <tr>
                   <td style="color: #64748B;">Vehicle Reg No:</td>
                   <td><strong style="color: #0056D2; font-family: monospace; font-size: 12px;">${data.vehicleNumber.toUpperCase()}</strong></td>
                 </tr>` : ''}
+                <tr>
+                  <td style="color: #64748B;">Mobile / Phone:</td>
+                  <td><strong>${data.customerPhone}</strong></td>
+                </tr>
                 <tr>
                   <td style="color: #64748B;">Payment Mode:</td>
                   <td><strong style="color: #059669;">${data.paymentMethod}</strong></td>
@@ -298,15 +378,15 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
 
           <!-- Items Table -->
           <div class="table-container">
-            <table>
+            <table style="table-layout: fixed; width: 100%;">
               <thead>
                 <tr class="table-header">
-                  <th style="text-align: left; width: 30px;">#</th>
+                  <th style="text-align: left; width: 26px;">#</th>
                   <th style="text-align: left;">Description of Goods / Packaging</th>
-                  <th style="text-align: center; width: 80px;">HSN Code</th>
-                  <th style="text-align: center; width: 60px;">Qty</th>
-                  <th style="text-align: right; width: 90px;">Rate/Unit (₹)</th>
-                  <th style="text-align: right; width: 100px;">Total Value (₹)</th>
+                  <th style="text-align: center; width: 68px;">HSN Code</th>
+                  <th style="text-align: center; width: 46px;">Qty</th>
+                  <th style="text-align: right; width: 86px;">Rate/Unit (₹)</th>
+                  <th style="text-align: right; width: 92px;">Total Value (₹)</th>
                 </tr>
               </thead>
               <tbody>
@@ -317,17 +397,26 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
 
           <!-- Summary & Totals -->
           <div class="summary-grid">
-            <div>
+            <div class="summary-col-left">
               <div style="color: #64748B; font-size: 10px;">Invoice Amount (in words):</div>
               <div class="words-box">${amountInWords}</div>
-              <div style="margin-top: 10px; font-size: 9.5px; color: #0284C7; background-color: #F0F9FF; padding: 6px 10px; border-radius: 4px; border: 1px solid #BAE6FD;">
-                <strong>GST E-Invoice & Batch Verified</strong><br />
-                ISO 22241 Certified Genuine Automotive Grade Urea Solution.
+              <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px; background-color: #FFFFFF; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+                ${
+                  logos.companyLogoUri
+                    ? `<img src="${logos.companyLogoUri}" alt="${COMPANY_INFO.manufacturer}" style="height: 52px; width: auto; object-fit: contain; border-radius: 4px; flex-shrink: 0;" />`
+                    : ''
+                }
+                <div style="font-size: 10px; color: #475569; line-height: 1.4;">
+                  <strong style="font-size: 11.5px; color: #15803D; display: block; margin-bottom: 2px;">
+                    ${COMPANY_INFO.manufacturer}
+                  </strong>
+                  <span>Manufacturer of Genuine DEF &bull; ISO 22241 &amp; BIS Certified AUS 32 Fleet Solution</span>
+                </div>
               </div>
             </div>
 
-            <div>
-              <table style="width: 100%; font-size: 11px;">
+            <div class="summary-col-right">
+              <table style="width: 100%; font-size: 10.5px;">
                 <tr>
                   <td style="color: #64748B; padding: 2px 0;">Gross Subtotal:</td>
                   <td style="text-align: right;"><strong>₹ ${data.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
@@ -349,6 +438,7 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
                   <td style="color: #64748B; padding: 2px 0;">State GST (SGST @ 9%):</td>
                   <td style="text-align: right;"><strong>₹ ${data.sgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
                 </tr>
+                ${roundOffRow}
               </table>
 
               <div class="total-highlight">
@@ -360,14 +450,14 @@ export const generateReceiptHtml = (data: InvoiceReceiptData): string => {
 
           <!-- Footer -->
           <div class="footer-row">
-            <div style="max-width: 440px;">
+            <div style="max-width: 420px;">
               <strong>Statutory Declaration:</strong> We declare that this invoice shows actual price of the goods described and all particulars are true and correct.<br />
-              <span style="color: #0056D2; font-weight: 600;">Computer-generated tax invoice verified by ${COMPANY_INFO.name} billing engine.</span>
+              <span style="color: #0056D2; font-weight: 600;">This is a computer-generated tax invoice verified by ${COMPANY_INFO.name} billing engine.</span>
             </div>
-            <div style="text-align: right;">
-              <div style="color: #0056D2; font-weight: 800; font-size: 11px;">${data.operatorName || COMPANY_INFO.name}</div>
-              <div style="font-size: 9px; color: #64748B;">Billing Executive • ${COMPANY_INFO.name}</div>
-              <div style="margin-top: 12px; border-top: 1px solid #94A3B8; padding-top: 2px; font-size: 8.5px; color: #475569;">
+            <div style="text-align: right; min-width: 160px;">
+              <div style="color: #0056D2; font-weight: 800; font-size: 12px;">${data.operatorName || COMPANY_INFO.name}</div>
+              <div style="font-size: 9.5px; color: #64748B; margin-top: 1px;">${data.operatorName ? `Billing Executive &bull; ${COMPANY_INFO.name}` : COMPANY_INFO.name}</div>
+              <div style="margin-top: 16px; border-top: 1px solid #94A3B8; padding-top: 3px; font-size: 9px; color: #475569;">
                 Authorized Signatory
               </div>
             </div>
@@ -386,6 +476,13 @@ export const generateWhatsAppText = (data: InvoiceReceiptData): string => {
         `${idx + 1}. *${it.name}*${it.sku ? ` (${it.sku})` : ''}\n   Qty: ${it.qty} | Rate: ₹${it.unitPrice.toFixed(2)} | Total: ₹${it.total.toFixed(2)}`
     )
     .join('\n');
+
+  const rawBreakdownTotal = data.taxable + data.cgst + data.sgst;
+  const roundOffDiff = Math.round((data.grandTotal - rawBreakdownTotal) * 100) / 100;
+  const roundOffLine =
+    Math.abs(roundOffDiff) > 0.001
+      ? `• Round Off: ${roundOffDiff >= 0 ? '+' : '-'}₹${Math.abs(roundOffDiff).toFixed(2)}`
+      : '';
 
   return [
     `🧾 *GST TAX INVOICE & DISPENSING SLIP*`,
@@ -411,6 +508,7 @@ export const generateWhatsAppText = (data: InvoiceReceiptData): string => {
     `• Total Taxable Value: ₹${data.taxable.toFixed(2)}`,
     `• Central GST (CGST @ 9%): ₹${data.cgst.toFixed(2)}`,
     `• State GST (SGST @ 9%): ₹${data.sgst.toFixed(2)}`,
+    roundOffLine,
     `*👉 GRAND TOTAL (INR): ₹${data.grandTotal.toFixed(2)}*`,
     `----------------------------------------`,
     `✅ *ISO 22241 & IS 17042 Certified Genuine DEF*`,
@@ -421,9 +519,20 @@ export const generateWhatsAppText = (data: InvoiceReceiptData): string => {
     .join('\n');
 };
 
+export const printReceiptDirect = async (data: InvoiceReceiptData): Promise<void> => {
+  try {
+    const logos = await resolveLogoDataUris();
+    const html = generateReceiptHtml(data, logos);
+    await Print.printAsync({ html });
+  } catch (error: any) {
+    Alert.alert('Printing Error', error?.message || 'Failed to open print dialog');
+  }
+};
+
 export const printOrShareReceipt = async (data: InvoiceReceiptData): Promise<void> => {
   try {
-    const html = generateReceiptHtml(data);
+    const logos = await resolveLogoDataUris();
+    const html = generateReceiptHtml(data, logos);
     const { uri } = await Print.printToFileAsync({ html });
 
     const isAvailable = await Sharing.isAvailableAsync();

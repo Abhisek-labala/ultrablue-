@@ -18,12 +18,17 @@ import { Logo } from '../../components/Logo';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
-export const LoginScreen = () => {
+interface LoginScreenProps {
+  onBack?: () => void;
+}
+
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
   const { login, serverUrl, setServerUrl, isLoading } = useAuth();
 
   const [selectedRole, setSelectedRole] = useState<'operator' | 'distributor'>('operator');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
   const [tempUrl, setTempUrl] = useState(serverUrl);
 
@@ -88,6 +93,12 @@ export const LoginScreen = () => {
       style={styles.container}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {onBack && (
+          <TouchableOpacity style={styles.backToSiteBtn} onPress={onBack}>
+            <Ionicons name="arrow-back" size={16} color="#94A3B8" />
+            <Text style={styles.backToSiteText}>Back to Website</Text>
+          </TouchableOpacity>
+        )}
         {/* Brand Header with Web Logo */}
         <View style={styles.header}>
           <Logo size="medium" style={styles.logoWrapper} />
@@ -161,8 +172,19 @@ export const LoginScreen = () => {
               placeholderTextColor={Colors.textMuted}
               value={password}
               onChangeText={setPassword}
-              secureTextEntry
+              secureTextEntry={!showPassword}
             />
+            <TouchableOpacity
+              onPress={() => setShowPassword((prev) => !prev)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+            >
+              <Ionicons
+                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                size={20}
+                color={Colors.textMuted}
+              />
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity
@@ -272,6 +294,22 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 40,
     paddingBottom: 40,
+  },
+  backToSiteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    marginBottom: 12,
+  },
+  backToSiteText: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    fontWeight: '600',
   },
   header: {
     alignItems: 'center',

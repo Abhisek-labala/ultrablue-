@@ -374,8 +374,9 @@ export const SalesAPI = {
       location: inv.location_name || '',
       depotName: inv.location_name || '',
       operatorName: inv.operator_name || '',
-      date: inv.created_at ? new Date(inv.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '',
-      createdAt: inv.created_at ? new Date(inv.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '',
+      date: inv.created_at ? new Date(inv.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '',
+      createdAt: inv.created_at ? new Date(inv.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '',
+      rawCreatedAt: inv.created_at || null,
       subtotal: parseFloat(inv.subtotal || 0),
       discount: parseFloat(inv.discount_amount || 0),
       taxable: parseFloat(inv.taxable_amount || inv.subtotal || 0),
@@ -450,6 +451,25 @@ export const SalesAPI = {
       throw new Error(json.message || 'Invoice creation failed on backend.');
     }
     return json;
+  },
+
+  getReconciliations: async () => {
+    const res = await fetch(`${API_BASE_URL}/shift-reconciliations`, { headers });
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  createReconciliation: async (payload) => {
+    const res = await fetch(`${API_BASE_URL}/shift-reconciliations`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to save shift reconciliation.');
+    }
+    return json.data;
   }
 };
 
@@ -809,7 +829,7 @@ export const InquiryAPI = {
     return (json.data || []).map(q => {
       const code = q.inquiry_code || (q.id ? `INQ-${String(q.id).slice(0, 6)}` : '');
       const dateStr = q.created_at
-        ? new Date(q.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+        ? new Date(q.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
         : '';
       return {
         id: q.id,
