@@ -235,7 +235,8 @@ class InvoiceController extends Controller
                 if (strlen($cleanPhone) >= 10) {
                     $last10 = substr($cleanPhone, -10);
                     $matched = DB::table('distributor_profiles')->where('phone', 'LIKE', "%{$last10}%")->first();
-                    if ($matched) $distId = $matched->id;
+                    if ($matched)
+                        $distId = $matched->id;
                 }
             }
 
@@ -274,10 +275,10 @@ class InvoiceController extends Controller
                 if ($creditAmount > $availableCredit) {
                     return response()->json([
                         'success' => false,
-                        'message' => "Credit Limit Exceeded: B2B Credit of ₹" . number_format($creditAmount, 2) . 
-                                     " exceeds available credit limit ₹" . number_format($availableCredit, 2) . 
-                                     " (Approved Limit: ₹" . number_format($creditLimit, 2) . 
-                                     ", Current Outstanding: ₹" . number_format($currentOutstanding, 2) . "). Please collect a partial upfront payment."
+                        'message' => "Credit Limit Exceeded: B2B Credit of ₹" . number_format($creditAmount, 2) .
+                            " exceeds available credit limit ₹" . number_format($availableCredit, 2) .
+                            " (Approved Limit: ₹" . number_format($creditLimit, 2) .
+                            ", Current Outstanding: ₹" . number_format($currentOutstanding, 2) . "). Please collect a partial upfront payment."
                     ], 422);
                 }
 
@@ -438,7 +439,7 @@ class InvoiceController extends Controller
         $brandName = config('company.brand', 'UltraBlue+ Diesel Exhaust Fluid (DEF)');
         $plantAddress = !empty($invoice->location_address)
             ? trim("{$invoice->location_address}, {$invoice->location_city}, {$invoice->location_state}" . (!empty($invoice->location_pincode) ? " - {$invoice->location_pincode}" : ''))
-            : config('company.plant_address', 'At- Charampa, Dist- Bhadrak, Odisha, Pin- 756101, India');
+            : config('company.plant_address', 'At- Guagan, Dist- Bhadrak, Odisha, Pin- 756101, India');
         $gstin = config('company.gstin', '21AABCU9603R1ZM');
         $cin = config('company.cin', 'U23209OR2026PTC048912');
         $phone = $invoice->location_phone ?: config('company.phone', '+91 9853675971');
@@ -863,12 +864,34 @@ HTML;
         $no = floor($num);
         $decimal = round($num - $no, 2) * 100;
         $words = [
-            0 => '', 1 => 'One', 2 => 'Two', 3 => 'Three', 4 => 'Four', 5 => 'Five',
-            6 => 'Six', 7 => 'Seven', 8 => 'Eight', 9 => 'Nine', 10 => 'Ten',
-            11 => 'Eleven', 12 => 'Twelve', 13 => 'Thirteen', 14 => 'Fourteen',
-            15 => 'Fifteen', 16 => 'Sixteen', 17 => 'Seventeen', 18 => 'Eighteen',
-            19 => 'Nineteen', 20 => 'Twenty', 30 => 'Thirty', 40 => 'Forty',
-            50 => 'Fifty', 60 => 'Sixty', 70 => 'Seventy', 80 => 'Eighty', 90 => 'Ninety'
+            0 => '',
+            1 => 'One',
+            2 => 'Two',
+            3 => 'Three',
+            4 => 'Four',
+            5 => 'Five',
+            6 => 'Six',
+            7 => 'Seven',
+            8 => 'Eight',
+            9 => 'Nine',
+            10 => 'Ten',
+            11 => 'Eleven',
+            12 => 'Twelve',
+            13 => 'Thirteen',
+            14 => 'Fourteen',
+            15 => 'Fifteen',
+            16 => 'Sixteen',
+            17 => 'Seventeen',
+            18 => 'Eighteen',
+            19 => 'Nineteen',
+            20 => 'Twenty',
+            30 => 'Thirty',
+            40 => 'Forty',
+            50 => 'Fifty',
+            60 => 'Sixty',
+            70 => 'Seventy',
+            80 => 'Eighty',
+            90 => 'Ninety'
         ];
         $digits = ['', 'Hundred', 'Thousand', 'Lakh', 'Crore'];
 

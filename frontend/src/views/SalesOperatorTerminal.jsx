@@ -776,9 +776,9 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
           display: 'flex',
           flexDirection: 'column',
           gap: '14px',
-          background: 'linear-gradient(135deg, rgba(14, 29, 62, 0.85) 0%, rgba(9, 20, 44, 0.95) 100%)',
-          border: '1px solid rgba(0, 200, 245, 0.22)',
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-sm)'
         }}
       >
         {/* Top Info Row */}
@@ -801,7 +801,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '18px', color: '#FFFFFF', margin: 0, fontWeight: 800, fontFamily: 'var(--font-family-heading)', letterSpacing: '-0.01em' }}>
+                <h2 style={{ fontSize: '18px', color: 'var(--text-primary)', margin: 0, fontWeight: 800, fontFamily: 'var(--font-family-heading)', letterSpacing: '-0.01em' }}>
                   Sales Operator Direct POS Terminal
                 </h2>
                 <span style={{
@@ -821,11 +821,11 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px', fontSize: '12px', color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
-                <span>Operator: <strong style={{ color: '#FFFFFF' }}>{currentOperatorName}</strong></span>
+                <span>Operator: <strong style={{ color: 'var(--text-primary)' }}>{currentOperatorName}</strong></span>
                 <span>•</span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <Warehouse size={13} color="var(--brand-cyan)" />
-                  <span>Depot: <strong style={{ color: 'var(--brand-cyan)' }}>{locations.find(l => l.id === selectedLocation)?.name || assignedDepotName || 'Assigned Station'}</strong></span>
+                  <Warehouse size={13} color="var(--text-link)" />
+                  <span>Depot: <strong style={{ color: 'var(--text-link)' }}>{locations.find(l => l.id === selectedLocation)?.name || assignedDepotName || 'Assigned Station'}</strong></span>
                 </span>
               </div>
             </div>
@@ -858,7 +858,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                 style={{
                   background: 'linear-gradient(135deg, rgba(245, 180, 0, 0.15) 0%, rgba(245, 180, 0, 0.28) 100%)',
                   border: '1.5px solid var(--brand-gold)',
-                  color: '#FFFFFF',
+                  color: 'var(--text-primary)',
                   borderRadius: '20px',
                   padding: '7px 16px',
                   fontSize: '12px',
@@ -883,7 +883,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
           display: 'flex',
           gap: '6px',
           paddingTop: '12px',
-          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+          borderTop: '1px solid var(--border-light)',
           overflowX: 'auto',
           WebkitOverflowScrolling: 'touch'
         }}>
@@ -902,9 +902,9 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                 style={{
                   padding: '8px 16px',
                   borderRadius: '8px',
-                  border: isActive ? '1.5px solid var(--brand-cyan)' : '1px solid transparent',
-                  backgroundColor: isActive ? 'rgba(0, 200, 245, 0.18)' : 'rgba(255, 255, 255, 0.04)',
-                  color: isActive ? '#FFFFFF' : 'var(--text-secondary)',
+                  border: isActive ? '1.5px solid var(--text-link)' : '1px solid var(--border-light)',
+                  backgroundColor: isActive ? 'rgba(0, 143, 224, 0.12)' : 'var(--bg-surface-secondary)',
+                  color: isActive ? 'var(--text-link)' : 'var(--text-secondary)',
                   fontWeight: isActive ? 800 : 600,
                   fontSize: '13px',
                   cursor: 'pointer',
@@ -912,11 +912,11 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                   alignItems: 'center',
                   gap: '8px',
                   whiteSpace: 'nowrap',
-                  boxShadow: isActive ? '0 0 12px rgba(0, 200, 245, 0.25)' : 'none',
+                  boxShadow: isActive ? '0 0 12px rgba(0, 143, 224, 0.15)' : 'none',
                   transition: 'all 0.15s ease'
                 }}
               >
-                <tab.icon size={15} color={isActive ? 'var(--brand-cyan)' : 'var(--text-muted)'} />
+                <tab.icon size={15} color={isActive ? 'var(--text-link)' : 'var(--text-muted)'} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -978,22 +978,22 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '16px',
-                  background: 'linear-gradient(135deg, rgba(14, 29, 62, 0.8) 0%, rgba(9, 20, 44, 0.95) 100%)',
-                  border: '1px solid rgba(0, 200, 245, 0.2)',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-light)',
+                  boxShadow: 'var(--shadow-sm)'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid var(--border-light)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', backgroundColor: 'rgba(0, 200, 245, 0.12)', color: 'var(--brand-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', backgroundColor: 'rgba(0, 143, 224, 0.12)', color: 'var(--text-link)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <User size={16} />
                     </div>
                     <div>
-                      <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>
+                      <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                         Customer & Fleet Information
                       </h3>
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        Terminal Station: <strong style={{ color: 'var(--brand-cyan)' }}>{locations.find(l => l.id === selectedLocation)?.name || assignedDepotName || 'Depot'}</strong>
+                        Terminal Station: <strong style={{ color: 'var(--text-link)' }}>{locations.find(l => l.id === selectedLocation)?.name || assignedDepotName || 'Depot'}</strong>
                       </span>
                     </div>
                   </div>
@@ -1068,7 +1068,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                       style={{ marginBottom: 0 }}
                     />
                     <div>
-                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: 'var(--text-secondary)' }}>
                         Mode of Payment
                       </label>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
@@ -1097,9 +1097,9 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                               style={{
                                 padding: '8px 10px',
                                 borderRadius: '6px',
-                                border: isSel ? '1.5px solid var(--brand-cyan)' : '1px solid var(--border-medium)',
-                                backgroundColor: isSel ? 'rgba(0, 200, 245, 0.15)' : 'var(--bg-surface)',
-                                color: isSel ? 'var(--brand-cyan)' : 'var(--text-secondary)',
+                                border: isSel ? '1.5px solid var(--text-link)' : '1px solid var(--border-medium)',
+                                backgroundColor: isSel ? 'rgba(0, 143, 224, 0.12)' : 'var(--bg-surface)',
+                                color: isSel ? 'var(--text-link)' : 'var(--text-secondary)',
                                 fontWeight: isSel ? 800 : 500,
                                 fontSize: '11px',
                                 cursor: 'pointer',
@@ -1107,10 +1107,10 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 gap: '6px',
-                                boxShadow: isSel ? '0 0 10px rgba(0, 200, 245, 0.2)' : 'none'
+                                boxShadow: isSel ? '0 0 10px rgba(0, 143, 224, 0.15)' : 'none'
                               }}
                             >
-                              <m.icon size={13} color={isSel ? 'var(--brand-cyan)' : 'var(--text-muted)'} />
+                              <m.icon size={13} color={isSel ? 'var(--text-link)' : 'var(--text-muted)'} />
                               <span>{m.label}</span>
                             </button>
                           );
@@ -1255,18 +1255,18 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '14px',
-                  background: 'linear-gradient(135deg, rgba(14, 29, 62, 0.8) 0%, rgba(9, 20, 44, 0.95) 100%)',
-                  border: '1px solid rgba(0, 200, 245, 0.2)',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-light)',
+                  boxShadow: 'var(--shadow-sm)'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid var(--border-light)', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', backgroundColor: 'rgba(0, 200, 245, 0.12)', color: 'var(--brand-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '28px', height: '28px', borderRadius: '6px', backgroundColor: 'rgba(0, 143, 224, 0.12)', color: 'var(--text-link)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Package size={16} />
                     </div>
                     <div>
-                      <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>
+                      <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                         Product Entry & Quick Add
                       </h3>
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -1430,12 +1430,12 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                             className="pos-product-card"
                             style={{
                               padding: '10px 12px',
-                              backgroundColor: isOutOfStock ? 'rgba(14, 29, 62, 0.4)' : 'rgba(14, 29, 62, 0.85)',
+                              backgroundColor: 'var(--bg-surface-secondary)',
                               border: isOutOfStock
                                 ? '1px dashed var(--border-medium)'
                                 : isLow
                                 ? '1.5px solid var(--status-warning)'
-                                : '1.5px solid rgba(0, 200, 245, 0.25)',
+                                : '1.5px solid var(--border-medium)',
                               borderRadius: '8px',
                               textAlign: 'left',
                               cursor: isOutOfStock ? 'not-allowed' : 'pointer',
@@ -1450,13 +1450,13 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                               <strong style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3 }}>
                                 {v.productName}
                               </strong>
-                              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 5px', borderRadius: '4px', backgroundColor: 'rgba(0, 200, 245, 0.12)', color: 'var(--brand-cyan)', flexShrink: 0 }}>
+                              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 5px', borderRadius: '4px', backgroundColor: 'rgba(0, 143, 224, 0.12)', color: 'var(--text-link)', flexShrink: 0 }}>
                                 {v.size}
                               </span>
                             </div>
 
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px', paddingTop: '4px', borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                              <strong style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--brand-cyan)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px', paddingTop: '4px', borderTop: '1px solid var(--border-light)' }}>
+                              <strong style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-link)' }}>
                                 ₹ {v.mrp?.toLocaleString('en-IN')}
                               </strong>
                               <span style={{
@@ -1488,22 +1488,22 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
               className="ub-card pos-sticky-panel"
               style={{
                 padding: 'clamp(16px, 2.5vw, 24px)',
-                background: 'linear-gradient(145deg, rgba(14, 29, 62, 0.92) 0%, rgba(7, 16, 36, 0.98) 100%)',
-                border: '1.5px solid rgba(0, 200, 245, 0.3)',
-                boxShadow: '0 12px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                background: 'var(--bg-surface)',
+                border: '1.5px solid var(--border-medium)',
+                boxShadow: 'var(--shadow-md)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '14px'
               }}
             >
               {/* Slip Header */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid rgba(0, 200, 245, 0.2)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid var(--border-light)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'rgba(0, 200, 245, 0.12)', color: 'var(--brand-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'rgba(0, 143, 224, 0.12)', color: 'var(--text-link)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <FileText size={18} />
                   </div>
                   <div>
-                    <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Live Invoice Draft
                     </h3>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -1537,8 +1537,8 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
 
               {/* Cart Items Container */}
               {cartItems.length === 0 ? (
-                <div style={{ padding: '36px 16px', textAlign: 'center', borderRadius: '10px', border: '1.5px dashed rgba(0, 200, 245, 0.2)', backgroundColor: 'rgba(14, 29, 62, 0.4)' }}>
-                  <ShoppingCart size={36} color="var(--brand-cyan)" style={{ margin: '0 auto 10px', opacity: 0.6 }} />
+                <div style={{ padding: '36px 16px', textAlign: 'center', borderRadius: '10px', border: '1.5px dashed var(--border-medium)', backgroundColor: 'var(--bg-surface-secondary)' }}>
+                  <ShoppingCart size={36} color="var(--text-link)" style={{ margin: '0 auto 10px', opacity: 0.6 }} />
                   <strong style={{ fontSize: '14px', color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
                     Invoice Cart is Empty
                   </strong>
@@ -1554,8 +1554,8 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                       style={{
                         padding: '10px 12px',
                         borderRadius: '8px',
-                        backgroundColor: 'rgba(14, 29, 62, 0.7)',
-                        border: '1px solid rgba(0, 200, 245, 0.15)',
+                        backgroundColor: 'var(--bg-surface-secondary)',
+                        border: '1px solid var(--border-light)',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
@@ -1566,7 +1566,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                         <strong style={{ fontSize: '13px', color: 'var(--text-primary)', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                           {item.name}
                         </strong>
-                        <span style={{ fontSize: '11px', color: 'var(--brand-cyan)', fontWeight: 600 }}>
+                        <span style={{ fontSize: '11px', color: 'var(--text-link)', fontWeight: 600 }}>
                           ₹ {item.unitPrice} each • {item.gstRate || 18}% GST
                         </span>
                       </div>
@@ -1634,7 +1634,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                       </div>
 
                       {/* Item Total */}
-                      <strong style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--brand-cyan)', minWidth: '65px', textAlign: 'right' }}>
+                      <strong style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-link)', minWidth: '65px', textAlign: 'right' }}>
                         ₹ {(item.unitPrice * (parseInt(item.qty, 10) || 0)).toLocaleString('en-IN')}
                       </strong>
 
@@ -1655,14 +1655,14 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
               {/* Counter Discounts & Coupons */}
               <div style={{
                 padding: '12px',
-                backgroundColor: 'rgba(14, 29, 62, 0.65)',
+                backgroundColor: 'var(--bg-surface-secondary)',
                 borderRadius: '8px',
-                border: '1px solid rgba(0, 200, 245, 0.15)'
+                border: '1px solid var(--border-light)'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Tag size={13} color="var(--brand-cyan)" />
-                    <strong style={{ fontSize: '12px', color: '#FFFFFF' }}>
+                    <Tag size={13} color="var(--text-link)" />
+                    <strong style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
                       Counter Discount & Coupon
                     </strong>
                   </div>
@@ -1918,10 +1918,10 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
               </div>
 
               {/* Live Calculations Breakdown */}
-              <div style={{ backgroundColor: 'rgba(14, 29, 62, 0.65)', padding: '12px 14px', borderRadius: '8px', fontSize: '12px', border: '1px solid rgba(0, 200, 245, 0.15)' }}>
+              <div style={{ backgroundColor: 'var(--bg-surface-secondary)', padding: '12px 14px', borderRadius: '8px', fontSize: '12px', border: '1px solid var(--border-light)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: 'var(--text-secondary)' }}>
                   <span>Gross Subtotal:</span>
-                  <strong style={{ color: '#FFFFFF' }}>₹ {subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                  <strong style={{ color: 'var(--text-primary)' }}>₹ {subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
                 </div>
                 {calculatedDiscount > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#10B981', fontWeight: 700 }}>
@@ -1931,7 +1931,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: 'var(--text-secondary)' }}>
                   <span>Taxable Base Value:</span>
-                  <strong style={{ color: '#FFFFFF' }}>₹ {taxable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                  <strong style={{ color: 'var(--text-primary)' }}>₹ {taxable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: 'var(--text-muted)', fontSize: '11px' }}>
                   <span>Central GST (CGST):</span>
@@ -1953,24 +1953,24 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
 
               {/* Total Payable Box */}
               <div style={{
-                background: 'linear-gradient(135deg, rgba(0, 143, 224, 0.15) 0%, rgba(0, 200, 245, 0.25) 100%)',
-                border: '1.5px solid var(--brand-cyan)',
+                background: 'linear-gradient(135deg, rgba(0, 143, 224, 0.1) 0%, rgba(0, 200, 245, 0.16) 100%)',
+                border: '1.5px solid var(--text-link)',
                 borderRadius: '10px',
                 padding: '12px 16px',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                boxShadow: '0 4px 16px rgba(0, 200, 245, 0.2)'
+                boxShadow: 'var(--shadow-sm)'
               }}>
                 <div>
-                  <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--brand-cyan)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block' }}>
+                  <span style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-link)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block' }}>
                     Grand Total Payable
                   </span>
                   <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
                     {Math.abs(roundOff) > 0.001 ? 'Rounded to Nearest ₹1 (GST Rule)' : 'All Taxes Included'}
                   </span>
                 </div>
-                <strong style={{ fontSize: '24px', fontWeight: 900, color: '#FFFFFF', fontFamily: 'var(--font-family-heading)' }}>
+                <strong style={{ fontSize: '24px', fontWeight: 900, color: 'var(--text-primary)', fontFamily: 'var(--font-family-heading)' }}>
                   ₹ {grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </strong>
               </div>
@@ -1984,7 +1984,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
                   height: '46px',
                   borderRadius: '8px',
                   border: 'none',
-                  background: cartItems.length === 0 ? 'rgba(255, 255, 255, 0.08)' : 'linear-gradient(135deg, #008FE0 0%, #00C8F5 100%)',
+                  background: cartItems.length === 0 ? 'var(--bg-surface-tertiary)' : 'linear-gradient(135deg, #008FE0 0%, #00C8F5 100%)',
                   color: cartItems.length === 0 ? 'var(--text-muted)' : '#FFFFFF',
                   fontWeight: 800,
                   fontSize: '14px',
