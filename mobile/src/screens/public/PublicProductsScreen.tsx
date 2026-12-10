@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { ProductAPI, Product } from '../../api';
 import { getApiBaseUrl, DEFAULT_API_URL } from '../../config/constants';
 import { getProductImageSource } from '../../utils/productImage';
@@ -23,6 +24,7 @@ interface PublicProductsScreenProps {
 export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
   onEnquireProduct,
 }) => {
+  const { colors } = useTheme();
   const [products, setProducts] = useState<Product[]>([]);
   const [serverOrigin, setServerOrigin] = useState<string>(
     DEFAULT_API_URL.replace(/\/api\/?$/, '')
@@ -59,17 +61,17 @@ export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
 
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={Colors.accent} />
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.centered}>
-        <Ionicons name="cloud-offline-outline" size={40} color={Colors.textMuted} />
-        <Text style={styles.errorText}>{error}</Text>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <Ionicons name="cloud-offline-outline" size={40} color={colors.textMuted} />
+        <Text style={[styles.errorText, { color: colors.textSecondary }]}>{error}</Text>
         <TouchableOpacity style={styles.retryBtn} onPress={() => loadProducts()}>
           <Text style={styles.retryBtnText}>Retry</Text>
         </TouchableOpacity>
@@ -79,7 +81,7 @@ export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
 
   return (
     <FlatList
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       data={products}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.list}
@@ -103,12 +105,12 @@ export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
         const showPlaceholder = !imageSource || failedImages[key];
 
         return (
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             {/* Product Image */}
-            <View style={styles.imageFrame}>
+            <View style={[styles.imageFrame, { backgroundColor: colors.background }]}>
               {showPlaceholder ? (
                 <View style={styles.placeholder}>
-                  <Ionicons name="cube-outline" size={42} color={Colors.textMuted} />
+                  <Ionicons name="cube-outline" size={42} color={colors.textMuted} />
                 </View>
               ) : (
                 <Image
@@ -131,26 +133,26 @@ export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
             {/* Product Details */}
             <View style={styles.body}>
               <View style={styles.titleRow}>
-                <Text style={styles.name} numberOfLines={2}>
+                <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
                   {item.name}
                 </Text>
                 {!!item.capacity && (
-                  <View style={styles.capacityPill}>
-                    <Text style={styles.capacityText}>{item.capacity}</Text>
+                  <View style={[styles.capacityPill, { backgroundColor: colors.accentLight }]}>
+                    <Text style={[styles.capacityText, { color: colors.accent }]}>{item.capacity}</Text>
                   </View>
                 )}
               </View>
 
               {!!(item.bestFor || item.description) && (
-                <Text style={styles.desc} numberOfLines={2}>
+                <Text style={[styles.desc, { color: colors.textSecondary }]} numberOfLines={2}>
                   {item.bestFor || item.description}
                 </Text>
               )}
 
-              <View style={styles.footerRow}>
+              <View style={[styles.footerRow, { borderTopColor: colors.border }]}>
                 <View>
-                  <Text style={styles.priceLabel}>MRP</Text>
-                  <Text style={styles.price}>
+                  <Text style={[styles.priceLabel, { color: colors.textMuted }]}>MRP</Text>
+                  <Text style={[styles.price, { color: colors.primary }]}>
                     ₹{Number(item.mrp || 0).toLocaleString('en-IN')}
                   </Text>
                 </View>

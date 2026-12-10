@@ -32,15 +32,47 @@ class DistributorOrderController extends Controller
             }
         }
 
-        if ($request->filled('distributor_id')) {
-            $query->where('distributor_orders.distributor_id', $request->query('distributor_id'));
-        }
+        if ($request->filled('distributor_id') || $request->filled('phone')) {
+            $resolvedProfileId = null;
+            if ($request->filled('distributor_id')) {
+                $rawDistId = $request->query('distributor_id');
+                if (Str::isUuid($rawDistId) && DB::table('distributor_profiles')->where('id', $rawDistId)->exists()) {
+                    $resolvedProfileId = $rawDistId;
+                } else {
+                    $user = DB::table('users')->where('id', $rawDistId)->first();
+                    if ($user) {
+                        $prof = DB::table('distributor_profiles')
+                            ->where('email', $user->email)
+                            ->orWhere('phone', $user->phone)
+                            ->orWhereRaw('LOWER(company_name) = ?', [strtolower(trim($user->organization ?? ''))])
+                            ->first();
+                        if ($prof) {
+                            $resolvedProfileId = $prof->id;
+                        }
+                    }
+                }
+            }
 
-        if ($request->filled('phone')) {
-            $cleanPhone = preg_replace('/\D/', '', $request->query('phone'));
-            if (strlen($cleanPhone) >= 10) {
-                $last10 = substr($cleanPhone, -10);
+            $last10 = '';
+            if ($request->filled('phone')) {
+                $cleanPhone = preg_replace('/\D/', '', $request->query('phone'));
+                if (strlen($cleanPhone) >= 10) {
+                    $last10 = substr($cleanPhone, -10);
+                }
+            }
+
+            if ($resolvedProfileId && $last10) {
+                $query->where(function ($q) use ($resolvedProfileId, $last10) {
+                    $q->where('distributor_orders.distributor_id', $resolvedProfileId)
+                      ->orWhere('distributor_orders.distributor_phone', 'LIKE', "%{$last10}%");
+                });
+            } elseif ($resolvedProfileId) {
+                $query->where('distributor_orders.distributor_id', $resolvedProfileId);
+            } elseif ($last10) {
                 $query->where('distributor_orders.distributor_phone', 'LIKE', "%{$last10}%");
+            } else {
+                // Scoped request with no matching distributor profile or phone -> return empty set
+                $query->whereRaw('1 = 0');
             }
         }
 
@@ -338,7 +370,10 @@ class DistributorOrderController extends Controller
                 'company_name' => $dist->company_name,
                 'contact_person' => $dist->contact_person,
                 'phone' => $dist->phone,
+                'email' => $dist->email ?? '',
                 'gstin' => $dist->gstin,
+                'city' => $dist->city ?? '',
+                'state' => $dist->state ?? '',
                 'credit_limit' => $creditLimit,
                 'outstanding_credit' => $outstanding,
                 'available_credit' => $available

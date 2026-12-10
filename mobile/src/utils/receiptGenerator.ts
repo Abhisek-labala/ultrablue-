@@ -46,6 +46,8 @@ const resolveLogoDataUris = async (): Promise<ReceiptLogos> => {
 export interface InvoiceReceiptItem {
   name: string;
   sku?: string;
+  batchNo?: string;
+  batch_number?: string;
   hsn?: string;
   qty: number;
   unitPrice: number;
@@ -79,12 +81,13 @@ export const generateReceiptHtml = (
     .map(
       (item, idx) => {
         const qty = item.qty ?? (item as any).quantity ?? 1;
+        const batchVal = item.batchNo || item.batch_number || '';
         return `
       <tr style="border-bottom: 1px solid #E2E8F0; background-color: ${idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC'}; page-break-inside: avoid;">
         <td style="padding: 5px 7px; color: #64748B; font-size: 10px; vertical-align: top;">${idx + 1}</td>
         <td style="padding: 5px 7px; vertical-align: top;">
           <strong style="color: #0F172A; font-size: 10.5px;">${item.name}</strong>
-          ${item.sku ? `<div style="font-size: 9px; color: #0284C7; font-weight: 600;">SKU: ${item.sku}</div>` : ''}
+          ${batchVal ? `<div style="font-size: 9px; color: #0284C7; font-weight: 600;">Batch No: ${batchVal}</div>` : ''}
         </td>
         <td style="padding: 5px 7px; text-align: center; font-family: monospace; font-size: 10px; font-weight: 600; vertical-align: top; white-space: nowrap;">${item.hsn || '31021000'}</td>
         <td style="padding: 5px 7px; text-align: center; font-weight: 800; color: #0369A1; font-size: 10.5px; vertical-align: top; white-space: nowrap;">${qty}</td>
@@ -472,8 +475,10 @@ export const generateReceiptHtml = (
 export const generateWhatsAppText = (data: InvoiceReceiptData): string => {
   const itemsText = data.items
     .map(
-      (it, idx) =>
-        `${idx + 1}. *${it.name}*${it.sku ? ` (${it.sku})` : ''}\n   Qty: ${it.qty} | Rate: ₹${it.unitPrice.toFixed(2)} | Total: ₹${it.total.toFixed(2)}`
+      (it, idx) => {
+        const batchVal = it.batchNo || it.batch_number || '';
+        return `${idx + 1}. *${it.name}*${batchVal ? ` (Batch: ${batchVal})` : ''}\n   Qty: ${it.qty} | Rate: ₹${it.unitPrice.toFixed(2)} | Total: ₹${it.total.toFixed(2)}`;
+      }
     )
     .join('\n');
 

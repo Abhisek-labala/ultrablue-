@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { EnquiryAPI, ProductAPI } from '../../api';
 import { COMPANY_INFO } from '../../config/companyInfo';
 
@@ -32,6 +33,7 @@ const FALLBACK_PACKS = [
 export const PublicContactScreen: React.FC<PublicContactScreenProps> = ({
   preselectedProduct,
 }) => {
+  const { colors } = useTheme();
   const [packOptions, setPackOptions] = useState<string[]>(FALLBACK_PACKS);
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
@@ -145,15 +147,15 @@ export const PublicContactScreen: React.FC<PublicContactScreenProps> = ({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {submittedCode ? (
-          <View style={styles.successCard}>
-            <Ionicons name="checkmark-circle" size={48} color={Colors.success} />
-            <Text style={styles.successTitle}>Enquiry Submitted</Text>
+          <View style={[styles.successCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Ionicons name="checkmark-circle" size={48} color={colors.success} />
+            <Text style={[styles.successTitle, { color: colors.text }]}>Enquiry Submitted</Text>
             <Text style={styles.codeText}>Ref: {submittedCode}</Text>
-            <Text style={styles.successBody}>
+            <Text style={[styles.successBody, { color: colors.textSecondary }]}>
               Thank you, {name}. Our team will contact you shortly regarding {packVariant}.
             </Text>
             <TouchableOpacity style={styles.submitBtn} onPress={resetForm}>
@@ -161,46 +163,46 @@ export const PublicContactScreen: React.FC<PublicContactScreenProps> = ({
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={styles.formCard}>
-            <Text style={styles.heading}>Contact Us</Text>
-            <Text style={styles.subtext}>
+          <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.heading, { color: colors.text }]}>Contact Us</Text>
+            <Text style={[styles.subtext, { color: colors.textSecondary }]}>
               Send your requirement and our team will get back to you.
             </Text>
 
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="Your Name *"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}
             />
 
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="Company / Fleet Name *"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={company}
               onChangeText={setCompany}
             />
 
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="Mobile Number *"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
             />
 
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="City / State *"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={location}
               onChangeText={setLocation}
             />
 
-            <Text style={styles.label}>Product</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Product</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -211,10 +213,20 @@ export const PublicContactScreen: React.FC<PublicContactScreenProps> = ({
                 return (
                   <TouchableOpacity
                     key={opt}
-                    style={[styles.chip, selected && styles.chipSelected]}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: colors.background, borderColor: colors.border },
+                      selected && styles.chipSelected,
+                    ]}
                     onPress={() => setPackVariant(opt)}
                   >
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: colors.textSecondary },
+                        selected && styles.chipTextSelected,
+                      ]}
+                    >
                       {opt}
                     </Text>
                   </TouchableOpacity>
@@ -223,17 +235,17 @@ export const PublicContactScreen: React.FC<PublicContactScreenProps> = ({
             </ScrollView>
 
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="Estimated Quantity (e.g. 50 Buckets) *"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={quantity}
               onChangeText={setQuantity}
             />
 
             <TextInput
-              style={[styles.input, styles.textArea]}
+              style={[styles.input, styles.textArea, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="Message (Optional)"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               multiline
               numberOfLines={3}
               textAlignVertical="top"

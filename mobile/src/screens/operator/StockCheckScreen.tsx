@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,20 +6,39 @@ import {
   FlatList,
   RefreshControl,
   ActivityIndicator,
+  TouchableOpacity,
+  Image,
 } from 'react-native';
 import { Colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { OperatorAPI, InventoryItem } from '../../api';
+import { getApiBaseUrl, DEFAULT_API_URL } from '../../config/constants';
+import { getProductImageSource } from '../../utils/productImage';
 import { Ionicons } from '@expo/vector-icons';
 
+const PAGE_SIZE = 10;
+
 export const StockCheckScreen = () => {
+  const { colors } = useTheme();
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [serverOrigin, setServerOrigin] = useState<string>(
+    DEFAULT_API_URL.replace(/\/api\/?$/, '')
+  );
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
 
   const fetchStock = useCallback(async () => {
     try {
-      const data = await OperatorAPI.getInventory();
+      const [baseUrl, data] = await Promise.all([
+        getApiBaseUrl(),
+        OperatorAPI.getInventory(),
+      ]);
+      setServerOrigin(baseUrl.replace(/\/api\/?$/, ''));
+      setFailedImages({});
       setInventory(Array.isArray(data) ? data : []);
+      setPage(1);
     } catch (err) {
       console.warn('Stock fetch error:', err);
     } finally {
@@ -32,19 +51,27 @@ export const StockCheckScreen = () => {
     fetchStock();
   }, [fetchStock]);
 
+  const totalPages = Math.max(1, Math.ceil(inventory.length / PAGE_SIZE));
+  const paginatedInventory = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return inventory.slice(start, start + PAGE_SIZE);
+  }, [inventory, page]);
+
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.accent} />
-        <Text style={styles.loadingText}>Fetching Depot Inventory Levels...</Text>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Loading Stock...
+        </Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
-        data={inventory}
+        data={paginatedInventory}
         keyExtractor={(item, idx) => String(item.id || idx)}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -55,30 +82,85 @@ export const StockCheckScreen = () => {
               setRefreshing(true);
               fetchStock();
             }}
-            tintColor={Colors.accent}
+            tintColor={colors.accent}
           />
-        }
-        ListHeaderComponent={
-          <View style={styles.headerCard}>
-            <Ionicons name="cube-outline" size={22} color={Colors.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.headerTitle}>Depot Stock Levels</Text>
-              <Text style={styles.headerSub}>
-                Live available stock per product pack & depot batch.
-              </Text>
-            </View>
-          </View>
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="file-tray-outline" size={44} color={Colors.textMuted} />
-            <Text style={styles.emptyTitle}>No Stock Records Found</Text>
-            <Text style={styles.emptySub}>
-              Pull down to refresh or check depot allocations.
+            <Ionicons name="file-tray-outline" size={42} color={colors.textMuted} />
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              No Stock Records Found
+            </Text>
+            <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+              Pull down to refresh.
             </Text>
           </View>
         }
-        renderItem={({ item }) => {
+        ListFooterComponent={
+          inventory.length > PAGE_SIZE ? (
+            <View
+              style={[
+                styles.paginationBar,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.pageBtn,
+                  { backgroundColor: colors.background },
+                  page === 1 && styles.pageBtnDisabled,
+                ]}
+                disabled={page === 1}
+                onPress={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <Ionicons
+                  name="chevron-back"
+                  size={16}
+                  color={page === 1 ? colors.textMuted : colors.primary}
+                />
+                <Text
+                  style={[
+                    styles.pageBtnText,
+                    { color: colors.primary },
+                    page === 1 && { color: colors.textMuted },
+                  ]}
+                >
+                  Prev
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={[styles.pageInfo, { color: colors.textSecondary }]}>
+                Page {page} of {totalPages}
+              </Text>
+
+              <TouchableOpacity
+                style={[
+                  styles.pageBtn,
+                  { backgroundColor: colors.background },
+                  page === totalPages && styles.pageBtnDisabled,
+                ]}
+                disabled={page === totalPages}
+                onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <Text
+                  style={[
+                    styles.pageBtnText,
+                    { color: colors.primary },
+                    page === totalPages && { color: colors.textMuted },
+                  ]}
+                >
+                  Next
+                </Text>
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={page === totalPages ? colors.textMuted : colors.primary}
+                />
+              </TouchableOpacity>
+            </View>
+          ) : undefined
+        }
+        renderItem={({ item, index }) => {
           const available =
             parseFloat(
               String(
@@ -88,18 +170,12 @@ export const StockCheckScreen = () => {
                   0
               )
             ) || 0;
-          const reserved = parseFloat(String(item.reserved_stock ?? 0)) || 0;
           const minThreshold = parseFloat(String(item.min_threshold ?? 20)) || 20;
 
           const isOut = available <= 0;
           const isLow = !isOut && available <= minThreshold;
 
-          const statusLabel = isOut
-            ? 'Out of Stock'
-            : isLow
-            ? 'Low Stock'
-            : 'In Stock';
-
+          const statusLabel = isOut ? 'Out' : isLow ? 'Low' : 'In Stock';
           const badgeStyle = isOut
             ? styles.badgeOut
             : isLow
@@ -111,17 +187,55 @@ export const StockCheckScreen = () => {
             ? styles.badgeTextLow
             : styles.badgeTextNormal;
 
+          const imgKey = String(item.id || index);
+          const imageSource = getProductImageSource(item.image_url, serverOrigin);
+          const showPlaceholder = !imageSource || failedImages[imgKey];
+          const expFormatted = item.expiry_date
+            ? new Date(`${item.expiry_date}T00:00:00+05:30`).toLocaleDateString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : null;
+
           return (
-            <View style={styles.card}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              {/* Top Row: Image + Name/Pack + Status */}
               <View style={styles.cardTop}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.productName}>
+                <View style={styles.thumbBox}>
+                  {showPlaceholder ? (
+                    <Ionicons name="cube-outline" size={26} color={colors.textMuted} />
+                  ) : (
+                    <Image
+                      source={imageSource}
+                      style={styles.thumb}
+                      resizeMode="contain"
+                      onError={() =>
+                        setFailedImages((prev) => ({ ...prev, [imgKey]: true }))
+                      }
+                    />
+                  )}
+                </View>
+
+                <View style={styles.infoCol}>
+                  <Text
+                    style={[styles.productName, { color: colors.text }]}
+                    numberOfLines={2}
+                  >
                     {item.product_name || 'UltraBlue+ DEF'}
-                    {item.pack_size ? ` (${item.pack_size})` : ''}
                   </Text>
-                  <Text style={styles.skuText}>
-                    {item.sku || 'SKU'}
-                    {item.location_name ? `  •  ${item.location_name}` : ''}
+                  <Text
+                    style={[styles.packText, { color: colors.textSecondary }]}
+                    numberOfLines={1}
+                  >
+                    {item.pack_size || item.sku}
+                    {item.location_name ? ` • ${item.location_name}` : ''}
                   </Text>
                 </View>
 
@@ -132,34 +246,36 @@ export const StockCheckScreen = () => {
                 </View>
               </View>
 
-              <View style={styles.metricsRow}>
-                <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Available Stock</Text>
+              {/* 3-Section Strip: Stock | Batch No | Expiry Date */}
+              <View style={[styles.threeColRow, { backgroundColor: colors.background }]}>
+                <View style={styles.metricCell}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Stock</Text>
                   <Text
                     style={[
-                      styles.metricValue,
-                      isOut && { color: Colors.danger },
+                      styles.stockValue,
+                      { color: isOut ? colors.danger : colors.primary },
                     ]}
+                    numberOfLines={1}
                   >
                     {available.toLocaleString('en-IN')}
                   </Text>
                 </View>
 
-                <View style={styles.divider} />
+                <View style={[styles.colDivider, { backgroundColor: colors.border }]} />
 
-                <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Reserved</Text>
-                  <Text style={styles.metricValue}>
-                    {reserved.toLocaleString('en-IN')}
+                <View style={[styles.metricCell, { flex: 1.35 }]}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Batch No</Text>
+                  <Text style={[styles.metricValue, { color: colors.text, textAlign: 'center' }]}>
+                    {item.batch_number || '—'}
                   </Text>
                 </View>
 
-                <View style={styles.divider} />
+                <View style={[styles.colDivider, { backgroundColor: colors.border }]} />
 
-                <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Batch</Text>
-                  <Text style={styles.batchValue} numberOfLines={1}>
-                    {item.batch_number || '—'}
+                <View style={styles.metricCell}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Expiry Date</Text>
+                  <Text style={[styles.metricValue, { color: colors.text }]} numberOfLines={1}>
+                    {expFormatted || '—'}
                   </Text>
                 </View>
               </View>
@@ -174,7 +290,6 @@ export const StockCheckScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   listContent: {
     padding: 16,
@@ -184,76 +299,99 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.background,
   },
   loadingText: {
     marginTop: 10,
-    color: Colors.textSecondary,
     fontSize: 14,
-  },
-  headerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: Colors.text,
-  },
-  headerSub: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
   },
   emptyContainer: {
     alignItems: 'center',
-    paddingVertical: 48,
+    paddingVertical: 56,
     gap: 8,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.text,
   },
   emptySub: {
     fontSize: 13,
-    color: Colors.textSecondary,
     textAlign: 'center',
   },
   card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 16,
+    padding: 12,
     borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 12,
+    gap: 10,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
   },
   cardTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 10,
+    alignItems: 'center',
+    gap: 12,
+  },
+  thumbBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+  },
+  thumb: {
+    width: '100%',
+    height: '100%',
+  },
+  infoCol: {
+    flex: 1,
+    gap: 2,
   },
   productName: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
-    color: Colors.text,
+    lineHeight: 19,
   },
-  skuText: {
+  packText: {
     fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
+    fontWeight: '600',
+  },
+  threeColRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+  },
+  metricCell: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    gap: 2,
+  },
+  colDivider: {
+    width: 1,
+    height: 26,
+  },
+  metricLabel: {
+    fontSize: 10.5,
+    fontWeight: '600',
+  },
+  stockValue: {
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  metricValue: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
   },
   badgeNormal: {
     backgroundColor: Colors.successLight,
@@ -265,8 +403,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dangerLight,
   },
   badgeText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '800',
   },
   badgeTextNormal: {
     color: Colors.success,
@@ -277,38 +415,32 @@ const styles = StyleSheet.create({
   badgeTextOut: {
     color: Colors.danger,
   },
-  metricsRow: {
+  paginationBar: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: Colors.background,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-  },
-  metric: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  metricLabel: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '600',
-  },
-  metricValue: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: Colors.primary,
-    marginTop: 2,
-  },
-  batchValue: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.text,
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
     marginTop: 4,
   },
-  divider: {
-    width: 1,
-    height: 28,
-    backgroundColor: Colors.border,
+  pageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  pageBtnDisabled: {
+    opacity: 0.5,
+  },
+  pageBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  pageInfo: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

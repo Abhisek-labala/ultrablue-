@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { ProductAPI, Product } from '../../api';
 import { COMPANY_INFO } from '../../config/companyInfo';
 import { getApiBaseUrl, DEFAULT_API_URL } from '../../config/constants';
@@ -23,6 +24,7 @@ interface PublicHomeScreenProps {
 export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
   onNavigateTab,
 }) => {
+  const { colors } = useTheme();
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [serverOrigin, setServerOrigin] = useState<string>(
     DEFAULT_API_URL.replace(/\/api\/?$/, '')
@@ -40,7 +42,7 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
@@ -73,17 +75,17 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
 
       {/* Minimal Highlights */}
       <View style={styles.pillarsRow}>
-        <View style={styles.pillar}>
-          <Ionicons name="shield-checkmark-outline" size={18} color={Colors.accent} />
-          <Text style={styles.pillarText}>BIS Certified</Text>
+        <View style={[styles.pillar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="shield-checkmark-outline" size={18} color={colors.accent} />
+          <Text style={[styles.pillarText, { color: colors.text }]}>BIS Certified</Text>
         </View>
-        <View style={styles.pillar}>
-          <Ionicons name="water-outline" size={18} color={Colors.accent} />
-          <Text style={styles.pillarText}>Lab Tested</Text>
+        <View style={[styles.pillar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="water-outline" size={18} color={colors.accent} />
+          <Text style={[styles.pillarText, { color: colors.text }]}>Lab Tested</Text>
         </View>
-        <View style={styles.pillar}>
-          <Ionicons name="flash-outline" size={18} color={Colors.accent} />
-          <Text style={styles.pillarText}>24/7 Dispatch</Text>
+        <View style={[styles.pillar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="flash-outline" size={18} color={colors.accent} />
+          <Text style={[styles.pillarText, { color: colors.text }]}>24/7 Dispatch</Text>
         </View>
       </View>
 
@@ -91,9 +93,9 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
       {featuredProducts.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Products</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Products</Text>
             <TouchableOpacity onPress={() => onNavigateTab('Products')}>
-              <Text style={styles.seeAll}>View all</Text>
+              <Text style={[styles.seeAll, { color: colors.accent }]}>View all</Text>
             </TouchableOpacity>
           </View>
 
@@ -110,13 +112,13 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
               return (
                 <TouchableOpacity
                   key={key}
-                  style={styles.productCard}
+                  style={[styles.productCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
                   onPress={() => onNavigateTab('ContactUs', { selectedProduct: item.name })}
                   activeOpacity={0.85}
                 >
-                  <View style={styles.imageBox}>
+                  <View style={[styles.imageBox, { backgroundColor: colors.background }]}>
                     {showPlaceholder ? (
-                      <Ionicons name="cube-outline" size={28} color={Colors.textMuted} />
+                      <Ionicons name="cube-outline" size={28} color={colors.textMuted} />
                     ) : (
                       <Image
                         source={imageSource}
@@ -128,10 +130,10 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
                       />
                     )}
                   </View>
-                  <Text style={styles.productName} numberOfLines={1}>
+                  <Text style={[styles.productName, { color: colors.text }]} numberOfLines={1}>
                     {item.name}
                   </Text>
-                  <Text style={styles.productPrice}>
+                  <Text style={[styles.productPrice, { color: colors.primary }]}>
                     ₹{Number(item.mrp || 0).toLocaleString('en-IN')}
                   </Text>
                 </TouchableOpacity>
@@ -142,19 +144,19 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
       )}
 
       {/* Minimal Contact Bar */}
-      <View style={styles.contactBar}>
+      <View style={[styles.contactBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.contactTitle}>Need bulk pricing?</Text>
-          <Text style={styles.contactSub}>{COMPANY_INFO.salesHotline}</Text>
+          <Text style={[styles.contactTitle, { color: colors.text }]}>Need bulk pricing?</Text>
+          <Text style={[styles.contactSub, { color: colors.textSecondary }]}>{COMPANY_INFO.salesHotline}</Text>
         </View>
 
         <TouchableOpacity
-          style={styles.callIconBtn}
+          style={[styles.callIconBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
           onPress={() =>
             Linking.openURL(`tel:${COMPANY_INFO.salesHotline.replace(/\s+/g, '')}`)
           }
         >
-          <Ionicons name="call-outline" size={18} color={Colors.primary} />
+          <Ionicons name="call-outline" size={18} color={colors.primary} />
         </TouchableOpacity>
 
         <TouchableOpacity

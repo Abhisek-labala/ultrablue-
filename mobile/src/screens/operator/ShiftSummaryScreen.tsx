@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { Colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { OperatorAPI, Invoice } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +24,8 @@ const FILTER_OPTIONS: Array<{ id: ShiftFilter; label: string }> = [
   { id: 'monthly', label: 'Monthly' },
   { id: 'custom', label: 'Custom' },
 ];
+
+const REC_PAGE_SIZE = 5;
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -61,10 +64,12 @@ const formatDisplayDate = (iso: string): string => {
 
 export const ShiftSummaryScreen = () => {
   const { user } = useAuth();
+  const { colors } = useTheme();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [reconciliations, setReconciliations] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [savingReconcile, setSavingReconcile] = useState(false);
+  const [recPage, setRecPage] = useState(1);
 
   const todayIso = toIstDateKey(new Date());
   const [shiftFilter, setShiftFilter] = useState<ShiftFilter>('today');
@@ -83,6 +88,7 @@ export const ShiftSummaryScreen = () => {
       ]);
       setInvoices(Array.isArray(invs) ? invs : []);
       setReconciliations(Array.isArray(recs) ? recs : []);
+      setRecPage(1);
     } catch (err) {
       console.warn('Shift fetch error:', err);
     } finally {
@@ -148,6 +154,12 @@ export const ShiftSummaryScreen = () => {
       return toIstDateKey(new Date(inv.created_at)) === todayIso;
     });
   }, [invoices, todayIso]);
+
+  const recTotalPages = Math.max(1, Math.ceil(reconciliations.length / REC_PAGE_SIZE));
+  const paginatedReconciliations = useMemo(() => {
+    const start = (recPage - 1) * REC_PAGE_SIZE;
+    return reconciliations.slice(start, start + REC_PAGE_SIZE);
+  }, [reconciliations, recPage]);
 
   const filterLabelMap: Record<ShiftFilter, string> = {
     today: 'Today',
@@ -247,7 +259,7 @@ export const ShiftSummaryScreen = () => {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -262,10 +274,10 @@ export const ShiftSummaryScreen = () => {
       }
     >
       {/* Duty Banner */}
-      <View style={styles.dutyCard}>
+      <View style={[styles.dutyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.dutyTitle}>Active Shift Terminal</Text>
-          <Text style={styles.dutySub} numberOfLines={1}>
+          <Text style={[styles.dutyTitle, { color: colors.primary }]}>Active Shift Terminal</Text>
+          <Text style={[styles.dutySub, { color: colors.textSecondary }]} numberOfLines={1}>
             {user?.name} • {user?.organization || 'Station 01'}
           </Text>
         </View>
@@ -275,20 +287,30 @@ export const ShiftSummaryScreen = () => {
       </View>
 
       {/* Period Filter Pills */}
-      <View style={styles.filterCard}>
+      <View style={[styles.filterCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.filterRow}>
           {FILTER_OPTIONS.map((opt) => {
             const active = shiftFilter === opt.id;
             return (
               <TouchableOpacity
                 key={opt.id}
-                style={[styles.filterPill, active && styles.filterPillActive]}
+                style={[
+                  styles.filterPill,
+                  { backgroundColor: colors.background, borderColor: colors.border },
+                  active && styles.filterPillActive,
+                ]}
                 onPress={() => {
                   Haptics.selectionAsync();
                   setShiftFilter(opt.id);
                 }}
               >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>
+                <Text
+                  style={[
+                    styles.filterText,
+                    { color: colors.textSecondary },
+                    active && styles.filterTextActive,
+                  ]}
+                >
                   {opt.label}
                 </Text>
               </TouchableOpacity>
@@ -299,26 +321,26 @@ export const ShiftSummaryScreen = () => {
         {shiftFilter === 'custom' && (
           <View style={styles.customRow}>
             <TouchableOpacity
-              style={styles.dateBtn}
+              style={[styles.dateBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
               onPress={() => openDatePicker('from')}
               activeOpacity={0.8}
             >
-              <Text style={styles.dateLabel}>From</Text>
+              <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>From</Text>
               <View style={styles.dateValueRow}>
-                <Ionicons name="calendar-outline" size={15} color={Colors.accent} />
-                <Text style={styles.dateValue}>{formatDisplayDate(customFrom)}</Text>
+                <Ionicons name="calendar-outline" size={15} color={colors.accent} />
+                <Text style={[styles.dateValue, { color: colors.text }]}>{formatDisplayDate(customFrom)}</Text>
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.dateBtn}
+              style={[styles.dateBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
               onPress={() => openDatePicker('to')}
               activeOpacity={0.8}
             >
-              <Text style={styles.dateLabel}>To</Text>
+              <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>To</Text>
               <View style={styles.dateValueRow}>
-                <Ionicons name="calendar-outline" size={15} color={Colors.accent} />
-                <Text style={styles.dateValue}>{formatDisplayDate(customTo)}</Text>
+                <Ionicons name="calendar-outline" size={15} color={colors.accent} />
+                <Text style={[styles.dateValue, { color: colors.text }]}>{formatDisplayDate(customTo)}</Text>
               </View>
             </TouchableOpacity>
           </View>
@@ -335,33 +357,33 @@ export const ShiftSummaryScreen = () => {
       </View>
 
       {/* Separate 4-Mode Payment Split */}
-      <Text style={styles.sectionTitle}>Payment Split</Text>
+      <Text style={[styles.sectionTitle, { color: colors.primary }]}>Payment Split</Text>
       <View style={styles.splitGrid}>
-        <View style={styles.splitBox}>
-          <Ionicons name="qr-code-outline" size={20} color={Colors.accent} />
-          <Text style={styles.splitLabel}>UPI / QR</Text>
-          <Text style={styles.splitVal}>
+        <View style={[styles.splitBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="qr-code-outline" size={20} color={colors.accent} />
+          <Text style={[styles.splitLabel, { color: colors.textSecondary }]}>UPI / QR</Text>
+          <Text style={[styles.splitVal, { color: colors.text }]}>
             ₹{upiTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </Text>
         </View>
-        <View style={styles.splitBox}>
-          <Ionicons name="cash-outline" size={20} color={Colors.success} />
-          <Text style={styles.splitLabel}>Cash</Text>
-          <Text style={styles.splitVal}>
+        <View style={[styles.splitBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="cash-outline" size={20} color={colors.success} />
+          <Text style={[styles.splitLabel, { color: colors.textSecondary }]}>Cash</Text>
+          <Text style={[styles.splitVal, { color: colors.text }]}>
             ₹{cashTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </Text>
         </View>
-        <View style={styles.splitBox}>
+        <View style={[styles.splitBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Ionicons name="business-outline" size={20} color="#0284C7" />
-          <Text style={styles.splitLabel}>Bank Transfer</Text>
-          <Text style={styles.splitVal}>
+          <Text style={[styles.splitLabel, { color: colors.textSecondary }]}>Bank Transfer</Text>
+          <Text style={[styles.splitVal, { color: colors.text }]}>
             ₹{bankTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </Text>
         </View>
-        <View style={styles.splitBox}>
-          <Ionicons name="card-outline" size={20} color={Colors.warning} />
-          <Text style={styles.splitLabel}>Credit</Text>
-          <Text style={styles.splitVal}>
+        <View style={[styles.splitBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="card-outline" size={20} color={colors.warning} />
+          <Text style={[styles.splitLabel, { color: colors.textSecondary }]}>Credit</Text>
+          <Text style={[styles.splitVal, { color: colors.text }]}>
             ₹{creditTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
           </Text>
         </View>
@@ -382,27 +404,59 @@ export const ShiftSummaryScreen = () => {
       {/* Saved Reconciliations List */}
       {reconciliations.length > 0 && (
         <View style={styles.historyBlock}>
-          <Text style={styles.sectionTitle}>Saved Reconciliations</Text>
-          {reconciliations.slice(0, 6).map((rec) => (
-            <View key={rec.id || rec.reconcile_code} style={styles.recCard}>
+          <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+            Saved Reconciliations ({reconciliations.length})
+          </Text>
+          {paginatedReconciliations.map((rec) => (
+            <View key={rec.id || rec.reconcile_code} style={[styles.recCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.recTop}>
-                <Text style={styles.recCode}>{rec.reconcile_code}</Text>
-                <Text style={styles.recTotal}>
+                <Text style={[styles.recCode, { color: colors.accent }]}>{rec.reconcile_code}</Text>
+                <Text style={[styles.recTotal, { color: colors.primary }]}>
                   ₹{Number(rec.total_revenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </Text>
               </View>
-              <Text style={styles.recMeta}>
+              <Text style={[styles.recMeta, { color: colors.textSecondary }]}>
                 {rec.reconcile_date} • {rec.bills_count} Bills • {rec.operator_name}
               </Text>
             </View>
           ))}
+
+          {reconciliations.length > REC_PAGE_SIZE && (
+            <View style={[styles.paginationBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <TouchableOpacity
+                style={[styles.pageBtn, { backgroundColor: colors.background }, recPage === 1 && styles.pageBtnDisabled]}
+                disabled={recPage === 1}
+                onPress={() => setRecPage((p) => Math.max(1, p - 1))}
+              >
+                <Ionicons name="chevron-back" size={16} color={recPage === 1 ? colors.textMuted : colors.primary} />
+                <Text style={[styles.pageBtnText, { color: colors.primary }, recPage === 1 && { color: colors.textMuted }]}>
+                  Prev
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={[styles.pageInfo, { color: colors.textSecondary }]}>
+                Page {recPage} of {recTotalPages}
+              </Text>
+
+              <TouchableOpacity
+                style={[styles.pageBtn, { backgroundColor: colors.background }, recPage === recTotalPages && styles.pageBtnDisabled]}
+                disabled={recPage === recTotalPages}
+                onPress={() => setRecPage((p) => Math.min(recTotalPages, p + 1))}
+              >
+                <Text style={[styles.pageBtnText, { color: colors.primary }, recPage === recTotalPages && { color: colors.textMuted }]}>
+                  Next
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color={recPage === recTotalPages ? colors.textMuted : colors.primary} />
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       )}
 
       {/* Calendar Date Picker Modal */}
       <Modal visible={pickerTarget !== null} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.calendarCard}>
+          <View style={[styles.calendarCard, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}>
             <View style={styles.calHeader}>
               <TouchableOpacity
                 onPress={() =>
@@ -411,10 +465,10 @@ export const ShiftSummaryScreen = () => {
                   )
                 }
               >
-                <Ionicons name="chevron-back" size={22} color={Colors.primary} />
+                <Ionicons name="chevron-back" size={22} color={colors.primary} />
               </TouchableOpacity>
 
-              <Text style={styles.calTitle}>
+              <Text style={[styles.calTitle, { color: colors.primary }]}>
                 {MONTH_NAMES[pickerCursor.getMonth()]} {pickerCursor.getFullYear()}
               </Text>
 
@@ -425,13 +479,13 @@ export const ShiftSummaryScreen = () => {
                   )
                 }
               >
-                <Ionicons name="chevron-forward" size={22} color={Colors.primary} />
+                <Ionicons name="chevron-forward" size={22} color={colors.primary} />
               </TouchableOpacity>
             </View>
 
             <View style={styles.weekRow}>
               {WEEK_DAYS.map((wd) => (
-                <Text key={wd} style={styles.weekDayText}>
+                <Text key={wd} style={[styles.weekDayText, { color: colors.textMuted }]}>
                   {wd}
                 </Text>
               ))}
@@ -454,7 +508,7 @@ export const ShiftSummaryScreen = () => {
                     style={[styles.dayCell, isSelected && styles.dayCellSelected]}
                     onPress={() => handleSelectDay(day)}
                   >
-                    <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>
+                    <Text style={[styles.dayText, { color: colors.text }, isSelected && styles.dayTextSelected]}>
                       {day}
                     </Text>
                   </TouchableOpacity>
@@ -463,10 +517,10 @@ export const ShiftSummaryScreen = () => {
             </View>
 
             <TouchableOpacity
-              style={styles.calCloseBtn}
+              style={[styles.calCloseBtn, { backgroundColor: colors.background }]}
               onPress={() => setPickerTarget(null)}
             >
-              <Text style={styles.calCloseText}>Cancel</Text>
+              <Text style={[styles.calCloseText, { color: colors.textSecondary }]}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -674,6 +728,34 @@ const styles = StyleSheet.create({
   recMeta: {
     fontSize: 11,
     color: Colors.textSecondary,
+  },
+  paginationBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  pageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  pageBtnDisabled: {
+    opacity: 0.5,
+  },
+  pageBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  pageInfo: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   modalOverlay: {
     flex: 1,

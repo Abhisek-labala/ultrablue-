@@ -10,6 +10,7 @@ import {
   TextInput,
 } from 'react-native';
 import { Colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { OperatorAPI, Invoice } from '../../api';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -20,16 +21,21 @@ import {
 } from '../../utils/receiptGenerator';
 import * as Haptics from 'expo-haptics';
 
+const PAGE_SIZE = 10;
+
 export const SalesHistoryScreen = () => {
+  const { colors } = useTheme();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
 
   const fetchInvoices = async () => {
     try {
       const data = await OperatorAPI.getInvoices();
       setInvoices(Array.isArray(data) ? data : []);
+      setPage(1);
     } catch (err) {
       console.warn('Invoices fetch error:', err);
     } finally {
@@ -84,6 +90,7 @@ export const SalesHistoryScreen = () => {
         return {
           name: i.product_name || i.sku,
           sku: i.sku,
+          batchNo: i.batch_number || '',
           hsn: '31021000',
           qty: itemQty,
           unitPrice,
@@ -134,51 +141,65 @@ export const SalesHistoryScreen = () => {
     [filtered]
   );
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginatedInvoices = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, page]);
+
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.accent} />
-        <Text style={styles.loadingText}>Loading Sales Slips...</Text>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading Sales Slips...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Vyapar-style Top Summary Strip */}
-      <View style={styles.summaryStrip}>
+      <View style={[styles.summaryStrip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.summaryCol}>
-          <Text style={styles.summaryLabel}>Total Sales</Text>
-          <Text style={styles.summaryValue}>
+          <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Total Sales</Text>
+          <Text style={[styles.summaryValue, { color: colors.primary }]}>
             ₹{totalSalesAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </Text>
         </View>
-        <View style={styles.summaryDivider} />
+        <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
         <View style={styles.summaryCol}>
-          <Text style={styles.summaryLabel}>Sales Slips</Text>
-          <Text style={styles.summaryCount}>{filtered.length}</Text>
+          <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Sales Slips</Text>
+          <Text style={[styles.summaryCount, { color: colors.accent }]}>{filtered.length}</Text>
         </View>
       </View>
 
       {/* Search Bar */}
-      <View style={styles.searchWrapper}>
-        <Ionicons name="search-outline" size={18} color={Colors.textMuted} />
+      <View style={[styles.searchWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: colors.text }]}
           placeholder="Search party, phone, vehicle, or invoice #"
           placeholderTextColor={Colors.textMuted}
           value={search}
-          onChangeText={setSearch}
+          onChangeText={(text) => {
+            setSearch(text);
+            setPage(1);
+          }}
         />
         {search.length > 0 && (
-          <TouchableOpacity onPress={() => setSearch('')}>
+          <TouchableOpacity
+            onPress={() => {
+              setSearch('');
+              setPage(1);
+            }}
+          >
             <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
 
       <FlatList
-        data={filtered}
+        data={paginatedInvoices}
         keyExtractor={(item) => String(item.id || item.invoice_number)}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -194,12 +215,43 @@ export const SalesHistoryScreen = () => {
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="receipt-outline" size={46} color={Colors.textMuted} />
-            <Text style={styles.emptyTitle}>No Sales Slips Found</Text>
-            <Text style={styles.emptySub}>
+            <Ionicons name="receipt-outline" size={46} color={colors.textMuted} />
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>No Sales Slips Found</Text>
+            <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
               Create your first invoice from the POS Billing tab.
             </Text>
           </View>
+        }
+        ListFooterComponent={
+          filtered.length > PAGE_SIZE ? (
+            <View style={[styles.paginationBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <TouchableOpacity
+                style={[styles.pageBtn, { backgroundColor: colors.background }, page === 1 && styles.pageBtnDisabled]}
+                disabled={page === 1}
+                onPress={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <Ionicons name="chevron-back" size={16} color={page === 1 ? colors.textMuted : colors.primary} />
+                <Text style={[styles.pageBtnText, { color: colors.primary }, page === 1 && { color: colors.textMuted }]}>
+                  Prev
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={[styles.pageInfo, { color: colors.textSecondary }]}>
+                Page {page} of {totalPages}
+              </Text>
+
+              <TouchableOpacity
+                style={[styles.pageBtn, { backgroundColor: colors.background }, page === totalPages && styles.pageBtnDisabled]}
+                disabled={page === totalPages}
+                onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <Text style={[styles.pageBtnText, { color: colors.primary }, page === totalPages && { color: colors.textMuted }]}>
+                  Next
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color={page === totalPages ? colors.textMuted : colors.primary} />
+              </TouchableOpacity>
+            </View>
+          ) : undefined
         }
         renderItem={({ item }) => {
           const amount = parseFloat(String(item.grand_total ?? item.total_amount ?? 0)) || 0;
@@ -216,29 +268,29 @@ export const SalesHistoryScreen = () => {
           const isCredit = payMode.includes('CREDIT');
 
           return (
-            <View style={styles.card}>
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               {/* Header: Party Name + Invoice # & Date */}
               <View style={styles.cardHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.partyName} numberOfLines={1}>
+                  <Text style={[styles.partyName, { color: colors.text }]} numberOfLines={1}>
                     {item.customer_name || 'Counter Customer'}
                   </Text>
-                  <Text style={styles.subMeta} numberOfLines={1}>
+                  <Text style={[styles.subMeta, { color: colors.textSecondary }]} numberOfLines={1}>
                     {item.customer_phone || 'No phone'}
                     {item.vehicle_number ? `  •  ${item.vehicle_number}` : ''}
                   </Text>
                 </View>
 
                 <View style={styles.rightHeader}>
-                  <View style={styles.invBadge}>
-                    <Text style={styles.invBadgeText}>{item.invoice_number}</Text>
+                  <View style={[styles.invBadge, { backgroundColor: colors.accentLight }]}>
+                    <Text style={[styles.invBadgeText, { color: colors.accent }]}>{item.invoice_number}</Text>
                   </View>
-                  <Text style={styles.dateText}>{dateStr}</Text>
+                  <Text style={[styles.dateText, { color: colors.textMuted }]}>{dateStr}</Text>
                 </View>
               </View>
 
               {/* Amount & Payment Mode */}
-              <View style={styles.amountRow}>
+              <View style={[styles.amountRow, { borderTopColor: colors.border }]}>
                 <View
                   style={[
                     styles.payPill,
@@ -256,8 +308,8 @@ export const SalesHistoryScreen = () => {
                 </View>
 
                 <View style={styles.totalWrap}>
-                  <Text style={styles.totalLabel}>Total</Text>
-                  <Text style={styles.totalAmount}>
+                  <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>Total</Text>
+                  <Text style={[styles.totalAmount, { color: colors.primary }]}>
                     ₹{amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Text>
                 </View>
@@ -266,12 +318,12 @@ export const SalesHistoryScreen = () => {
               {/* Clear Vyapar-style 3-Button Action Bar: Print | Send | Download */}
               <View style={styles.actionsRow}>
                 <TouchableOpacity
-                  style={[styles.actionBtn, styles.printBtn]}
+                  style={[styles.actionBtn, styles.printBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
                   onPress={() => handlePrint(item)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="print-outline" size={16} color={Colors.primary} />
-                  <Text style={[styles.actionText, { color: Colors.primary }]}>Print</Text>
+                  <Ionicons name="print-outline" size={16} color={colors.primary} />
+                  <Text style={[styles.actionText, { color: colors.primary }]}>Print</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -508,6 +560,34 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
   },
   actionText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  paginationBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  pageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  pageBtnDisabled: {
+    opacity: 0.5,
+  },
+  pageBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  pageInfo: {
     fontSize: 12,
     fontWeight: '700',
   },

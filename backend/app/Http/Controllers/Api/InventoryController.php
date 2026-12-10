@@ -20,7 +20,8 @@ class InventoryController extends Controller
                 'inventory_locations.name as location_name',
                 'product_pack_variants.sku',
                 'product_pack_variants.pack_size',
-                'products.name as product_name'
+                'products.name as product_name',
+                'products.image_url as image_url'
             );
 
         if ($request->filled('location_id')) {
@@ -33,7 +34,13 @@ class InventoryController extends Controller
             $query->where('inventory_locations.name', 'ILIKE', '%' . $request->input('assigned_depot') . '%');
         }
 
-        $batches = $query->get();
+        $batches = $query->get()->map(function ($batch) {
+            if (!empty($batch->image_url) && strpos($batch->image_url, '/uploads/products/') !== false) {
+                $filename = basename(parse_url($batch->image_url, PHP_URL_PATH));
+                $batch->image_url = '/api/products/image/' . $filename;
+            }
+            return $batch;
+        });
 
         return response()->json(['success' => true, 'data' => $batches]);
     }

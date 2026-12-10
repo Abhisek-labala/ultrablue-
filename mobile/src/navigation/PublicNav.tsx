@@ -10,7 +10,7 @@ import {
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 import { Logo } from '../components/Logo';
 import { PublicHomeScreen } from '../screens/public/PublicHomeScreen';
 import { PublicProductsScreen } from '../screens/public/PublicProductsScreen';
@@ -24,6 +24,7 @@ interface PublicNavProps {
 
 const PublicTopBar: React.FC<{ onLoginPress: () => void }> = ({ onLoginPress }) => {
   const insets = useSafeAreaInsets();
+  const { isDark, toggleTheme, colors } = useTheme();
   const topInset =
     Platform.OS === 'android'
       ? Math.max(insets.top, StatusBar.currentHeight || 0, 12)
@@ -36,14 +37,29 @@ const PublicTopBar: React.FC<{ onLoginPress: () => void }> = ({ onLoginPress }) 
           <Logo size="small" style={styles.logo} />
         </View>
 
-        <TouchableOpacity
-          style={styles.loginBtn}
-          onPress={onLoginPress}
-          activeOpacity={0.82}
-        >
-          <Ionicons name="person-circle-outline" size={17} color="#FFFFFF" />
-          <Text style={styles.loginBtnText}>Login</Text>
-        </TouchableOpacity>
+        <View style={styles.rightActions}>
+          <TouchableOpacity
+            style={styles.themeBtn}
+            onPress={toggleTheme}
+            activeOpacity={0.8}
+            accessibilityLabel={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            <Ionicons
+              name={isDark ? 'sunny-outline' : 'moon-outline'}
+              size={17}
+              color={isDark ? '#FBBF24' : '#7DD3FC'}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.loginBtn, { backgroundColor: colors.accent }]}
+            onPress={onLoginPress}
+            activeOpacity={0.82}
+          >
+            <Ionicons name="person-circle-outline" size={17} color="#FFFFFF" />
+            <Text style={styles.loginBtnText}>Login</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
@@ -52,21 +68,22 @@ const PublicTopBar: React.FC<{ onLoginPress: () => void }> = ({ onLoginPress }) 
 export const PublicNav: React.FC<PublicNavProps> = ({ onLoginPress }) => {
   const [selectedProduct, setSelectedProduct] = useState<string | undefined>(undefined);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const bottomInset = Math.max(insets.bottom, 8);
 
   return (
     <Tab.Navigator
       screenOptions={{
         header: () => <PublicTopBar onLoginPress={onLoginPress} />,
-        tabBarActiveTintColor: Colors.accent,
-        tabBarInactiveTintColor: Colors.textSecondary,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
         },
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: Colors.border,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
           height: 54 + bottomInset,
           paddingBottom: bottomInset,
@@ -163,11 +180,26 @@ const styles = StyleSheet.create({
   logo: {
     alignItems: 'flex-start',
   },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  themeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   loginBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: Colors.accent,
+    backgroundColor: '#0066FF',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,

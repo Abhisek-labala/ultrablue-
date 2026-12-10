@@ -53,6 +53,7 @@ class InvoiceController extends Controller
 
         $invoiceIds = $invoices->pluck('id')->toArray();
         $items = DB::table('invoice_items')
+            ->join('invoices', 'invoice_items.invoice_id', '=', 'invoices.id')
             ->join('product_pack_variants', 'invoice_items.variant_id', '=', 'product_pack_variants.id')
             ->join('products', 'product_pack_variants.product_id', '=', 'products.id')
             ->whereIn('invoice_items.invoice_id', $invoiceIds)
@@ -60,7 +61,8 @@ class InvoiceController extends Controller
                 'invoice_items.*',
                 'products.name as product_name',
                 'product_pack_variants.pack_size',
-                'product_pack_variants.sku'
+                'product_pack_variants.sku',
+                DB::raw("COALESCE(NULLIF(invoice_items.batch_number, ''), (SELECT ib.batch_number FROM inventory_batches ib WHERE ib.variant_id = invoice_items.variant_id AND ib.location_id = invoices.location_id ORDER BY ib.updated_at DESC LIMIT 1), (SELECT ib2.batch_number FROM inventory_batches ib2 WHERE ib2.variant_id = invoice_items.variant_id ORDER BY ib2.updated_at DESC LIMIT 1)) as batch_number")
             )
             ->get()
             ->groupBy('invoice_id');
@@ -364,11 +366,18 @@ class InvoiceController extends Controller
             // 3. Insert line items & decrement stock
             foreach ($items as $item) {
                 $variant = DB::table('product_pack_variants')->where('sku', $item['sku'])->first();
+                $batchRow = DB::table('inventory_batches')
+                    ->where('location_id', $locationId)
+                    ->where('variant_id', $variant->id)
+                    ->orderBy('updated_at', 'desc')
+                    ->first();
+                $batchNumber = $batchRow->batch_number ?? ($item['batch_number'] ?? null);
 
                 DB::table('invoice_items')->insert([
                     'id' => (string) Str::uuid(),
                     'invoice_id' => $invoiceId,
                     'variant_id' => $variant->id,
+                    'batch_number' => $batchNumber,
                     'quantity' => $item['qty'],
                     'unit_price' => $item['unit_price'],
                     'line_total' => $item['unit_price'] * $item['qty'],

@@ -296,8 +296,14 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
         gst_status: regForm.gstStatus || 'Active'
       });
 
-      if (!response || !response.token || !response.user) {
-        throw new Error(response?.message || 'Registration failed.');
+      if (response?.pending_approval || response?.status === 'pending' || !response?.token) {
+        const pendingMsg = response?.message || 'Pending for account activation. Your account is awaiting Admin approval.';
+        setSuccessMessage(pendingMsg);
+        toast.info(pendingMsg);
+        setAuthMode('login');
+        setEmail(regForm.email.trim());
+        setPassword('');
+        return;
       }
 
       const { token, user: newUser } = response;

@@ -70,10 +70,17 @@ class AuthController extends Controller
         }
 
         // 4. Strict Account Status Check
-        if ($user->status && !in_array(strtoupper($user->status), ['ACTIVE', 'APPROVED'])) {
+        $statusUpper = strtoupper((string) ($user->status ?? 'ACTIVE'));
+        if (in_array($statusUpper, ['PENDING', 'PENDING_REVIEW', 'PENDING_APPROVAL'])) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Your account is currently pending KYC verification or has been suspended. Please contact plant dispatch.'
+                'message' => 'Pending for account activation. Your account is awaiting Admin approval.'
+            ], 403);
+        }
+        if (!in_array($statusUpper, ['ACTIVE', 'APPROVED'])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Your account is currently suspended or inactive. Please contact plant dispatch.'
             ], 403);
         }
 
@@ -152,7 +159,7 @@ class AuthController extends Controller
             ], 409);
         }
 
-        // 1. Create User in PostgreSQL `public.users` Table
+        // 1. Create User in PostgreSQL `public.users` Table (Pending Admin Approval)
         $user = User::create([
             'name' => $fullName,
             'email' => $email,
@@ -160,7 +167,7 @@ class AuthController extends Controller
             'role' => $role,
             'phone' => $phone,
             'organization' => $companyName,
-            'status' => 'ACTIVE'
+            'status' => 'PENDING'
         ]);
 
         // 2. If Distributor, also insert into `distributor_profiles`
@@ -195,34 +202,16 @@ class AuthController extends Controller
                 'gst_status' => $request->input('gst_status', $gstRec?->status ?? 'Active'),
                 'discount_tier' => 'Authorized Partner',
                 'credit_limit' => 500000.00,
-                'account_status' => 'APPROVED',
+                'account_status' => 'PENDING_REVIEW',
                 'created_at' => now(),
                 'updated_at' => now()
             ]);
         }
 
-        $payload = [
-            'sub' => (string) $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-            'title' => User::ROLE_LABELS[$role] ?? 'User',
-            'organization' => $user->organization,
-            'assignedDepot' => $user->organization,
-            'assigned_depot' => $user->organization,
-            'stationDepot' => $user->organization,
-            'phone' => $user->phone,
-            'permissions' => [$role]
-        ];
-
-        // 3. Issue Signed RFC 7519 JWT Token
-        $token = JwtService::generateToken($payload, 86400 * 7);
-
         return response()->json([
-            'status' => 'success',
-            'message' => "Registration Successful! Account created for {$fullName}.",
-            'token' => $token,
-            'user' => $payload
+            'status' => 'pending',
+            'pending_approval' => true,
+            'message' => "Registration submitted for {$fullName}! Pending for account activation — an Admin must approve your account before you can log in."
         ], 201);
     }
 

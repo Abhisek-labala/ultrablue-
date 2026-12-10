@@ -1,69 +1,142 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  RefreshControl,
+} from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { DistributorAPI } from '../../api';
 import { Colors } from '../../theme/colors';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 export const DistributorProfileScreen = () => {
-  const { user, logout, serverUrl } = useAuth();
+  const { user, logout } = useAuth();
+  const { colors } = useTheme();
+  const [profile, setProfile] = useState<any>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadProfile = async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    try {
+      const lookupId = user?.id || user?.phone || user?.email;
+      if (lookupId) {
+        const res = await DistributorAPI.getCreditLedger(lookupId);
+        const dist = res?.distributor || res?.data?.distributor || res?.data || null;
+        if (dist) setProfile(dist);
+      }
+    } catch {
+      // Fall back cleanly to auth user metadata
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadProfile();
+  }, []);
 
   const handleLogout = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert('Sign Out', 'Are you sure you want to log out of the B2B portal?', [
+    Alert.alert('Sign Out', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign Out', style: 'destructive', onPress: logout },
     ]);
   };
 
+  const companyName = profile?.company_name || user?.organization || 'Distributor Firm';
+  const contactName = profile?.contact_person || user?.name || 'Authorized Partner';
+  const phone = profile?.phone || user?.phone || '—';
+  const email = profile?.email || user?.email || '—';
+  const gstin = profile?.gstin || '—';
+  const region = [profile?.city, profile?.state].filter(Boolean).join(', ') || 'Odisha';
+  const creditLimit = parseFloat(String(profile?.credit_limit ?? 0)) || 0;
+
   return (
-    <View style={styles.container}>
-      {/* Profile Header */}
-      <View style={styles.headerCard}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => loadProfile(true)}
+          tintColor={Colors.accent}
+        />
+      }
+    >
+      {/* Clean Profile Hero */}
+      <View style={styles.heroCard}>
         <View style={styles.avatar}>
-          <Ionicons name="business" size={32} color={Colors.primary} />
+          <Ionicons name="business" size={28} color="#FFFFFF" />
         </View>
-        <Text style={styles.orgName}>{user?.organization || 'Distributor Firm'}</Text>
-        <Text style={styles.contactName}>{user?.name} (Authorized Partner)</Text>
-        <View style={styles.badge}>
-          <Ionicons name="shield-checkmark" size={14} color="#15803D" />
-          <Text style={styles.badgeText}>Verified B2B Dealer</Text>
+        <Text style={styles.orgName}>{companyName}</Text>
+        <Text style={styles.contactName}>{contactName}</Text>
+        <View style={styles.verifiedBadge}>
+          <Ionicons name="shield-checkmark" size={13} color="#34D399" />
+          <Text style={styles.verifiedText}>Verified B2B Distributor</Text>
         </View>
       </View>
 
-      {/* Info List */}
-      <View style={styles.card}>
+      {/* Commercial & KYC Details (Matching Web) */}
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>Commercial Credentials</Text>
+
         <View style={styles.row}>
-          <Text style={styles.label}>Email Address</Text>
-          <Text style={styles.val}>{user?.email}</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Company / Firm Name</Text>
+          <Text style={[styles.val, { color: colors.text }]}>{companyName}</Text>
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
         <View style={styles.row}>
-          <Text style={styles.label}>Contact Phone</Text>
-          <Text style={styles.val}>{user?.phone || '+91 9876543210'}</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>GSTIN Number</Text>
+          <Text style={[styles.val, styles.mono, { color: colors.text }]}>{gstin}</Text>
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
         <View style={styles.row}>
-          <Text style={styles.label}>Account Role</Text>
-          <Text style={styles.val}>Wholesale Distributor</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Primary Contact</Text>
+          <Text style={[styles.val, { color: colors.text }]}>{contactName}</Text>
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
         <View style={styles.row}>
-          <Text style={styles.label}>Connected Server</Text>
-          <Text style={[styles.val, { fontSize: 11 }]} numberOfLines={1}>
-            {serverUrl}
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Contact Phone</Text>
+          <Text style={[styles.val, { color: colors.text }]}>{phone}</Text>
+        </View>
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Email</Text>
+          <Text style={[styles.val, { color: colors.text }]}>{email}</Text>
+        </View>
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Authorized Region</Text>
+          <Text style={[styles.val, { color: colors.text }]}>{region}</Text>
+        </View>
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Revolving Credit Term</Text>
+          <Text style={[styles.val, { color: colors.accent }]}>
+            ₹{creditLimit.toLocaleString('en-IN', { maximumFractionDigits: 0 })} (30 Days)
           </Text>
         </View>
       </View>
 
-      {/* Logout Button */}
-      <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={20} color="#EF4444" style={{ marginRight: 8 }} />
-        <Text style={styles.logoutText}>Sign Out of UltraBlue+</Text>
+      {/* Sign Out */}
+      <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
+        <Ionicons name="log-out-outline" size={18} color={Colors.danger} />
+        <Text style={styles.logoutText}>Sign Out</Text>
       </TouchableOpacity>
-
-      <Text style={styles.version}>UltraBlue+ Enterprise Mobile v1.0 • Odisha Plant</Text>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -71,95 +144,101 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-    padding: 16,
   },
-  headerCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 24,
+  content: {
+    padding: 16,
+    paddingBottom: 32,
+    gap: 16,
+  },
+  heroCard: {
+    backgroundColor: Colors.primaryDark,
+    borderRadius: 18,
+    padding: 22,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    marginBottom: 16,
+    gap: 6,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: Colors.accentLight,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 4,
   },
   orgName: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.primary,
+    color: '#FFFFFF',
+    textAlign: 'center',
   },
   contactName: {
     fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
+    color: '#94A3B8',
   },
-  badge: {
+  verifiedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DCFCE7',
+    gap: 5,
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    gap: 4,
-    marginTop: 10,
+    marginTop: 4,
   },
-  badgeText: {
+  verifiedText: {
     fontSize: 11,
-    fontWeight: 'bold',
-    color: '#15803D',
+    fontWeight: '700',
+    color: '#34D399',
   },
   card: {
     backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
     borderColor: Colors.border,
-    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.primary,
+    marginBottom: 8,
   },
   row: {
-    paddingVertical: 8,
+    paddingVertical: 10,
+    gap: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: Colors.border,
   },
   label: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    marginBottom: 2,
+    fontSize: 11,
+    color: Colors.textSecondary,
+    fontWeight: '600',
   },
   val: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.text,
+  },
+  mono: {
+    letterSpacing: 0.5,
   },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEF2F2',
+    gap: 8,
+    backgroundColor: Colors.dangerLight,
     borderWidth: 1,
     borderColor: '#FECACA',
     borderRadius: 12,
     paddingVertical: 14,
   },
   logoutText: {
-    color: '#EF4444',
+    color: Colors.danger,
     fontSize: 14,
-    fontWeight: 'bold',
-  },
-  version: {
-    textAlign: 'center',
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 24,
+    fontWeight: '800',
   },
 });

@@ -394,6 +394,8 @@ export const SalesAPI = {
       items: Array.isArray(inv.items) && inv.items.length > 0 ? inv.items.map(it => ({
         name: it.product_name ? `${it.product_name}${it.pack_size ? ` (${it.pack_size})` : ''}` : '',
         sku: it.sku || '',
+        batchNo: it.batch_number || '',
+        batch_number: it.batch_number || '',
         qty: parseInt(it.quantity, 10) || 0,
         unitPrice: parseFloat(it.unit_price || 0),
         amount: parseFloat(it.line_total || 0)

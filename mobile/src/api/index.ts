@@ -39,24 +39,29 @@ export interface Product {
 export interface DistributorOrder {
   id: string | number;
   order_number: string;
+  invoice_id?: string;
+  invoice_number?: string;
   distributor_name: string;
   distributor_company: string;
   distributor_phone: string;
-  total_amount: number;
-  status: 'PENDING' | 'PLACED' | 'ADMIN_APPROVED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED';
+  total_estimated_value?: number;
+  total_amount?: number;
+  status: string;
   created_at: string;
   items?: Array<{
     product_name: string;
     pack_size: string;
     quantity: number;
     unit_price: number;
-    total: number;
+    line_total?: number;
+    total?: number;
   }>;
 }
 
 export interface InvoiceItem {
   sku: string;
   product_name: string;
+  batch_number?: string;
   qty?: number;
   quantity?: number;
   unit_price: number;
@@ -91,9 +96,12 @@ export interface InventoryItem {
   location_id?: string;
   product_id?: string | number;
   product_name: string;
+  image_url?: string;
   sku: string;
   pack_size?: string;
   batch_number?: string;
+  mfg_date?: string;
+  expiry_date?: string;
   available_stock?: number;
   reserved_stock?: number;
   min_threshold?: number;
@@ -160,8 +168,12 @@ export const ProductAPI = {
 // 3. DISTRIBUTOR API
 // ----------------------------------------------------
 export const DistributorAPI = {
-  getOrders: async () => {
-    const res = await apiClient.get('/distributor-orders');
+  getOrders: async (params?: { distributor_id?: string | number; phone?: string }) => {
+    const res = await apiClient.get('/distributor-orders', { params });
+    return res.data?.data || res.data || [];
+  },
+  getApprovedOrders: async (): Promise<DistributorOrder[]> => {
+    const res = await apiClient.get('/distributor-orders', { params: { status: 'APPROVED' } });
     return res.data?.data || res.data || [];
   },
   createOrder: async (orderData: {
@@ -193,6 +205,11 @@ export const DistributorAPI = {
   verifyGst: async (gstin: string) => {
     const res = await apiClient.get(`/gst/verify/${gstin}`);
     return res.data;
+  },
+  getInvoiceByNumber: async (invoiceNumber: string): Promise<Invoice | null> => {
+    const res = await apiClient.get('/invoices', { params: { search: invoiceNumber } });
+    const list: Invoice[] = res.data?.data || res.data || [];
+    return list.find((inv) => inv.invoice_number === invoiceNumber) || list[0] || null;
   },
 };
 

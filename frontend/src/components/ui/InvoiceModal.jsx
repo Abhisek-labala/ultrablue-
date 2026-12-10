@@ -89,8 +89,9 @@ export const generateWhatsAppInvoiceMessage = ({
         const qty = item.qty || item.quantity || 1;
         const unitPrice = parseFloat(item.unitPrice || item.unit_price || 0);
         const amount = parseFloat(item.amount ?? item.total ?? item.line_total ?? (unitPrice * qty));
-        const skuInfo = item.sku ? ` (${item.sku})` : '';
-        return `${idx + 1}. *${name}*${skuInfo}\n   Qty: ${qty}  |  Rate: ₹${unitPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}  |  Total: ₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const batchVal = item.batchNo || item.batch_number || '';
+        const batchInfo = batchVal ? ` (Batch: ${batchVal})` : '';
+        return `${idx + 1}. *${name}*${batchInfo}\n   Qty: ${qty}  |  Rate: ₹${unitPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}  |  Total: ₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       })
       .join('\n');
   } else if (invoice?.productName) {
@@ -632,9 +633,9 @@ export const InvoiceModal = ({ isOpen, onClose, invoice }) => {
                       <td style={{ padding: '10px', color: '#64748B' }}>{idx + 1}</td>
                       <td style={{ padding: '10px' }}>
                         <strong style={{ color: '#0F172A', fontSize: '12.5px' }}>{item.name || invoice.productName || ''}</strong>
-                        {item.sku && (
+                        {(item.batchNo || item.batch_number) && (
                           <div style={{ fontSize: '10.5px', color: '#0284C7', fontWeight: 600 }}>
-                            SKU: {item.sku}
+                            Batch No: {item.batchNo || item.batch_number}
                           </div>
                         )}
                       </td>

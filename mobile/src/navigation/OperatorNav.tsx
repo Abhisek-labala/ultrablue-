@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform, StatusBar } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Platform, StatusBar } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,13 +8,14 @@ import { StockCheckScreen } from '../screens/operator/StockCheckScreen';
 import { SalesHistoryScreen } from '../screens/operator/SalesHistoryScreen';
 import { ShiftSummaryScreen } from '../screens/operator/ShiftSummaryScreen';
 import { OperatorProfileScreen } from '../screens/operator/OperatorProfileScreen';
-import { Colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 import { Logo } from '../components/Logo';
 
 const Tab = createBottomTabNavigator();
 
 const OperatorTopBar: React.FC = () => {
   const insets = useSafeAreaInsets();
+  const { isDark, toggleTheme } = useTheme();
   const topInset =
     Platform.OS === 'android'
       ? Math.max(insets.top, StatusBar.currentHeight || 0, 12)
@@ -27,10 +28,18 @@ const OperatorTopBar: React.FC = () => {
           <Logo size="small" style={styles.logo} />
         </View>
 
-        <View style={styles.badge}>
-          <Ionicons name="flash" size={13} color="#38BDF8" />
-          <Text style={styles.badgeText}>POS</Text>
-        </View>
+        <TouchableOpacity
+          style={styles.themeBtn}
+          onPress={toggleTheme}
+          activeOpacity={0.8}
+          accessibilityLabel={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          <Ionicons
+            name={isDark ? 'sunny-outline' : 'moon-outline'}
+            size={18}
+            color={isDark ? '#FBBF24' : '#7DD3FC'}
+          />
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -38,21 +47,22 @@ const OperatorTopBar: React.FC = () => {
 
 export const OperatorNav = () => {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const bottomInset = Math.max(insets.bottom, 8);
 
   return (
     <Tab.Navigator
       screenOptions={{
         header: () => <OperatorTopBar />,
-        tabBarActiveTintColor: Colors.accent,
-        tabBarInactiveTintColor: Colors.textSecondary,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
         },
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: Colors.border,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
           height: 54 + bottomInset,
           paddingBottom: bottomInset,
@@ -146,21 +156,14 @@ const styles = StyleSheet.create({
   logo: {
     alignItems: 'flex-start',
   },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(56, 189, 248, 0.14)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+  themeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.25)',
-  },
-  badgeText: {
-    color: '#7DD3FC',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

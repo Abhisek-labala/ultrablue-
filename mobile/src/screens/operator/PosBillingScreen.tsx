@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Colors } from '../../theme/colors';
-import { OperatorAPI, ProductAPI, PromotionAPI, Product, Promotion } from '../../api';
+import { useTheme } from '../../context/ThemeContext';
+import { OperatorAPI, ProductAPI, PromotionAPI, DistributorAPI, Product, Promotion, DistributorOrder } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import {
   printOrShareReceipt,
@@ -28,6 +29,7 @@ import {
 interface CartItem {
   product: Product;
   sku: string;
+  batchNo?: string;
   name: string;
   packSize: string;
   qty: number;
@@ -48,6 +50,7 @@ const PAYMENT_MODES: Array<{ value: PaymentMode; label: string; icon: keyof type
 
 export const PosBillingScreen = () => {
   const { user } = useAuth();
+  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -83,6 +86,11 @@ export const PosBillingScreen = () => {
   const [couponCodeInput, setCouponCodeInput] = useState('');
   const [couponError, setCouponError] = useState('');
 
+  // Approved B2B Distributor Orders
+  const [approvedOrders, setApprovedOrders] = useState<DistributorOrder[]>([]);
+  const [selectedB2BOrder, setSelectedB2BOrder] = useState<DistributorOrder | null>(null);
+  const [isB2BModalOpen, setIsB2BModalOpen] = useState(false);
+
   // Invoice Success Modal
   const [generatedInvoice, setGeneratedInvoice] = useState<InvoiceReceiptData | null>(null);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
@@ -94,17 +102,19 @@ export const PosBillingScreen = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [locs, prods, inv, promos] = await Promise.all([
+      const [locs, prods, inv, promos, b2bApproved] = await Promise.all([
         OperatorAPI.getLocations().catch(() => []),
         ProductAPI.getAll().catch(() => []),
         OperatorAPI.getInventory().catch(() => []),
         PromotionAPI.getAll().catch(() => []),
+        DistributorAPI.getApprovedOrders().catch(() => []),
       ]);
 
       setLocations(locs);
       setProducts((prods || []).filter((p: Product) => p.isActive !== false));
       setInventory(inv);
       setAvailableCoupons(Array.isArray(promos) ? promos : []);
+      setApprovedOrders(Array.isArray(b2bApproved) ? b2bApproved : []);
 
       if (locs.length > 0) {
         const assignedName = user?.organization || '';
@@ -187,6 +197,66 @@ export const PosBillingScreen = () => {
       .filter(Boolean) as Product[];
   }, [products, searchQuery]);
 
+  const handleLoadB2BOrder = (order: DistributorOrder) => {
+    Haptics.selectionAsync();
+    setSelectedB2BOrder(order);
+    setCustomerName(order.distributor_company || order.distributor_name || '');
+    setCustomerPhone(order.distributor_phone || '');
+    setVehicleNo('');
+    setPaymentMethod('Credit');
+    setPaymentRef('');
+
+    const loadedCart: CartItem[] = (order.items || []).map((it: any) => {
+      const sku = it.sku || `SKU-${it.product_name}`;
+      const stock = getStockForSku(sku);
+      return {
+        product: {
+          id: it.product_id || sku,
+          name: it.product_name,
+          category: 'DEF',
+          mrp: parseFloat(String(it.unit_price || 0)) || 0,
+          distributorPrice: parseFloat(String(it.unit_price || 0)) || 0,
+          gstRate: 18,
+          isGstInclusive: true,
+        },
+        sku,
+        name: `${it.product_name}${it.pack_size ? ` (${it.pack_size})` : ''}`,
+        packSize: it.pack_size || 'Standard',
+        qty: parseInt(String(it.quantity || 1), 10) || 1,
+        unitPrice: parseFloat(String(it.unit_price || 0)) || 0,
+        gstRate: 18,
+        isGstInclusive: true,
+        availableStock: stock > 0 ? stock : 999,
+      };
+    });
+
+    setCartItems(loadedCart);
+    setIsB2BModalOpen(false);
+    Alert.alert('B2B Order Loaded', `Loaded ${order.order_number} for ${order.distributor_company || order.distributor_name}.`);
+  };
+
+  const handleClearB2BOrder = () => {
+    setSelectedB2BOrder(null);
+    setCartItems([]);
+    setCustomerName('');
+    setCustomerPhone('');
+    setVehicleNo('');
+    setPaymentMethod('UPI');
+    setPaymentRef('');
+  };
+
+  const getBatchForSku = (sku: string): string => {
+    const locMatch = inventory.find(
+      (i: any) =>
+        (i.location_id === selectedLocationId || i.locationId === selectedLocationId) &&
+        i.sku === sku &&
+        i.batch_number
+    );
+    if (locMatch?.batch_number) return locMatch.batch_number;
+    const fallback = inventory.find((i: any) => i.sku === sku && i.batch_number);
+    return fallback?.batch_number || '';
+  };
+
   const handleAddToCart = (product: Product, sku: string, size: string, price: number, gstRate: number, isGstInclusive: boolean) => {
     Haptics.selectionAsync();
     const stock = getStockForSku(sku);
@@ -213,6 +283,7 @@ export const PosBillingScreen = () => {
         {
           product,
           sku,
+          batchNo: getBatchForSku(sku),
           name: `${product.name} (${size})`,
           packSize: size,
           qty: 1,
@@ -404,6 +475,8 @@ export const PosBillingScreen = () => {
         payment_mode: isCredit ? 'FULL_CREDIT' : 'FULL_PAID',
         paid_amount: isCredit ? 0 : grandTotal,
         credit_amount: isCredit ? grandTotal : 0,
+        distributor_id: (selectedB2BOrder as any)?.distributor_id || null,
+        distributor_order_id: selectedB2BOrder?.id || null,
         items: cartItems.map((item) => ({
           sku: item.sku,
           product_name: item.name,
@@ -440,6 +513,7 @@ export const PosBillingScreen = () => {
         items: cartItems.map((i) => ({
           name: i.name,
           sku: i.sku,
+          batchNo: i.batchNo || getBatchForSku(i.sku),
           hsn: '31021000',
           qty: i.qty,
           unitPrice: i.unitPrice,
@@ -467,6 +541,12 @@ export const PosBillingScreen = () => {
       setCouponCodeInput('');
       setCouponError('');
       setSearchQuery('');
+      if (selectedB2BOrder) {
+        setSelectedB2BOrder(null);
+        DistributorAPI.getApprovedOrders()
+          .then((list) => setApprovedOrders(Array.isArray(list) ? list : []))
+          .catch(() => {});
+      }
     } catch (err: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const msg = err.response?.data?.message || err.message || 'Invoice billing failed.';
@@ -478,9 +558,9 @@ export const PosBillingScreen = () => {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.accent} />
-        <Text style={styles.loadingText}>Loading POS Terminal...</Text>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading POS Terminal...</Text>
       </View>
     );
   }
@@ -490,7 +570,7 @@ export const PosBillingScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.root}
+      style={[styles.root, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
@@ -500,10 +580,10 @@ export const PosBillingScreen = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* 1. Compact Depot Status Bar */}
-        <View style={styles.depotBar}>
+        <View style={[styles.depotBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.depotLeft}>
-            <Ionicons name="location-outline" size={16} color={Colors.accent} />
-            <Text style={styles.depotName} numberOfLines={1}>
+            <Ionicons name="location-outline" size={16} color={colors.accent} />
+            <Text style={[styles.depotName, { color: colors.text }]} numberOfLines={1}>
               {depotName}
             </Text>
           </View>
@@ -513,14 +593,43 @@ export const PosBillingScreen = () => {
           </View>
         </View>
 
-        {/* 2. Search & Select Products */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>1. Select Products</Text>
+        {/* B2B Approved Orders Banner */}
+        {approvedOrders.length > 0 && (
+          <TouchableOpacity
+            style={[styles.b2bBanner, { backgroundColor: colors.accentLight, borderColor: colors.accent }]}
+            onPress={() => setIsB2BModalOpen(true)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.b2bBannerLeft}>
+              <Ionicons name="briefcase-outline" size={18} color={colors.accent} />
+              <Text style={[styles.b2bBannerText, { color: colors.primary }]}>
+                {approvedOrders.length} B2B Approved Order{approvedOrders.length > 1 ? 's' : ''} Ready to Bill
+              </Text>
+            </View>
+            <Text style={[styles.b2bBannerLink, { color: colors.accent }]}>Load →</Text>
+          </TouchableOpacity>
+        )}
 
-          <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={18} color={Colors.textMuted} />
+        {/* Active B2B Order Indicator */}
+        {selectedB2BOrder && (
+          <View style={[styles.b2bActiveBar, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
+            <Text style={[styles.b2bActiveText, { color: colors.success }]} numberOfLines={1}>
+              Billing B2B: {selectedB2BOrder.order_number} ({selectedB2BOrder.distributor_company})
+            </Text>
+            <TouchableOpacity onPress={handleClearB2BOrder}>
+              <Text style={[styles.b2bCancelText, { color: colors.danger }]}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* 2. Search & Select Products */}
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>1. Select Products</Text>
+
+          <View style={[styles.searchBar, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <Ionicons name="search-outline" size={18} color={colors.textMuted} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: colors.text }]}
               placeholder="Search product, SKU, or pack size..."
               placeholderTextColor={Colors.textMuted}
               value={searchQuery}
@@ -536,7 +645,7 @@ export const PosBillingScreen = () => {
           </View>
 
           {filteredProducts.length === 0 ? (
-            <Text style={styles.noMatchText}>No products match "{searchQuery}".</Text>
+            <Text style={[styles.noMatchText, { color: colors.textSecondary }]}>No products match "{searchQuery}".</Text>
           ) : (
             <View style={styles.variantGrid}>
               {filteredProducts.flatMap((p) => {
@@ -566,8 +675,8 @@ export const PosBillingScreen = () => {
                       key={`${p.id}-${v.sku}`}
                       style={[
                         styles.variantCard,
-                        { width: cardWidth },
-                        inCartQty > 0 && styles.variantCardActive,
+                        { width: cardWidth, backgroundColor: colors.background, borderColor: colors.border },
+                        inCartQty > 0 && { backgroundColor: colors.accentLight, borderColor: colors.accent, borderWidth: 1.5 },
                         isOut && styles.variantCardDisabled,
                       ]}
                       onPress={() =>
@@ -580,7 +689,8 @@ export const PosBillingScreen = () => {
                         <Text
                           style={[
                             styles.variantTitle,
-                            isOut && { color: Colors.textMuted },
+                            { color: colors.text },
+                            isOut && { color: colors.textMuted },
                           ]}
                           numberOfLines={2}
                         >
@@ -592,11 +702,11 @@ export const PosBillingScreen = () => {
                           </View>
                         )}
                       </View>
-                      <Text style={styles.variantSize} numberOfLines={1}>
+                      <Text style={[styles.variantSize, { color: colors.textSecondary }]} numberOfLines={1}>
                         {v.size}
                       </Text>
                       <View style={styles.variantBottom}>
-                        <Text style={styles.variantPrice}>₹{Number(price).toFixed(2)}</Text>
+                        <Text style={[styles.variantPrice, { color: colors.primary }]}>₹{Number(price).toFixed(2)}</Text>
                         <Text
                           style={[
                             styles.variantStock,
@@ -616,39 +726,39 @@ export const PosBillingScreen = () => {
 
         {/* 3. Cart, Discount & Round-Off Breakdown */}
         {cartItems.length > 0 && (
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.cartHeader}>
-              <Text style={styles.sectionTitle}>2. Current Bill ({totalQty})</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>2. Current Bill ({totalQty})</Text>
               <TouchableOpacity onPress={() => setCartItems([])}>
                 <Text style={styles.clearText}>Clear</Text>
               </TouchableOpacity>
             </View>
 
             {cartItems.map((item) => (
-              <View key={item.sku} style={styles.cartItem}>
+              <View key={item.sku} style={[styles.cartItem, { backgroundColor: colors.background }]}>
                 <View style={styles.cartTopRow}>
-                  <Text style={styles.cartItemName} numberOfLines={1}>
+                  <Text style={[styles.cartItemName, { color: colors.text }]} numberOfLines={1}>
                     {item.name}
                   </Text>
                   <TouchableOpacity
                     onPress={() => handleRemoveItem(item.sku)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Ionicons name="trash-outline" size={17} color={Colors.danger} />
+                    <Ionicons name="trash-outline" size={17} color={colors.danger} />
                   </TouchableOpacity>
                 </View>
 
                 <View style={styles.cartBottomRow}>
-                  <Text style={styles.cartRate}>₹{item.unitPrice.toFixed(2)} each</Text>
+                  <Text style={[styles.cartRate, { color: colors.textSecondary }]}>₹{item.unitPrice.toFixed(2)} each</Text>
 
                   <View style={styles.stepper}>
                     <TouchableOpacity
-                      style={styles.stepBtn}
+                      style={[styles.stepBtn, { backgroundColor: colors.border }]}
                       onPress={() => handleUpdateQty(item.sku, -1)}
                     >
-                      <Ionicons name="remove" size={16} color={Colors.primary} />
+                      <Ionicons name="remove" size={16} color={colors.text} />
                     </TouchableOpacity>
-                    <Text style={styles.stepQty}>{item.qty}</Text>
+                    <Text style={[styles.stepQty, { color: colors.text }]}>{item.qty}</Text>
                     <TouchableOpacity
                       style={[styles.stepBtn, styles.stepBtnAdd]}
                       onPress={() => handleUpdateQty(item.sku, 1)}
@@ -657,7 +767,7 @@ export const PosBillingScreen = () => {
                     </TouchableOpacity>
                   </View>
 
-                  <Text style={styles.cartTotal}>
+                  <Text style={[styles.cartTotal, { color: colors.text }]}>
                     ₹{(item.qty * item.unitPrice).toFixed(2)}
                   </Text>
                 </View>
@@ -666,7 +776,7 @@ export const PosBillingScreen = () => {
 
             {/* Counter Discount & Coupon (Matching Web: None | % | Fixed ₹ | Coupon) */}
             <View style={styles.discountBlock}>
-              <Text style={styles.discountLabel}>Counter Discount & Coupon</Text>
+              <Text style={[styles.discountLabel, { color: colors.textSecondary }]}>Counter Discount & Coupon</Text>
               <View style={styles.discountPills}>
                 {[
                   { id: 'none', label: 'None' },
@@ -678,7 +788,11 @@ export const PosBillingScreen = () => {
                   return (
                     <TouchableOpacity
                       key={opt.id}
-                      style={[styles.discPill, active && styles.discPillActive]}
+                      style={[
+                        styles.discPill,
+                        { backgroundColor: colors.background, borderColor: colors.border },
+                        active && styles.discPillActive,
+                      ]}
                       onPress={() => {
                         Haptics.selectionAsync();
                         const next = opt.id as 'none' | 'percent' | 'amount' | 'coupon';
@@ -688,7 +802,7 @@ export const PosBillingScreen = () => {
                         if (next !== 'coupon') setAppliedCoupon(null);
                       }}
                     >
-                      <Text style={[styles.discText, active && styles.discTextActive]}>
+                      <Text style={[styles.discText, { color: colors.textSecondary }, active && styles.discTextActive]}>
                         {opt.label}
                       </Text>
                     </TouchableOpacity>
@@ -698,9 +812,9 @@ export const PosBillingScreen = () => {
 
               {(discountType === 'percent' || discountType === 'amount') && (
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                   placeholder={discountType === 'percent' ? 'Discount % (e.g. 5)' : 'Discount Amount ₹'}
-                  placeholderTextColor={Colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   value={discountValue}
                   onChangeText={setDiscountValue}
                   keyboardType="numeric"
@@ -710,26 +824,26 @@ export const PosBillingScreen = () => {
               {discountType === 'coupon' && (
                 <View style={styles.couponBox}>
                   {appliedCoupon ? (
-                    <View style={styles.appliedCouponBar}>
+                    <View style={[styles.appliedCouponBar, { backgroundColor: colors.successLight, borderColor: colors.success }]}>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.appliedCouponCode}>
+                        <Text style={[styles.appliedCouponCode, { color: colors.success }]}>
                           Coupon {appliedCoupon.promo_code} Applied
                         </Text>
-                        <Text style={styles.appliedCouponSub}>
+                        <Text style={[styles.appliedCouponSub, { color: colors.textSecondary }]}>
                           {appliedCoupon.discount_percent || appliedCoupon.title}
                         </Text>
                       </View>
                       <TouchableOpacity onPress={handleClearCoupon}>
-                        <Ionicons name="close-circle" size={20} color={Colors.danger} />
+                        <Ionicons name="close-circle" size={20} color={colors.danger} />
                       </TouchableOpacity>
                     </View>
                   ) : (
                     <>
                       <View style={styles.couponInputRow}>
                         <TextInput
-                          style={[styles.input, { flex: 1 }]}
+                          style={[styles.input, { flex: 1, backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                           placeholder="Enter coupon code"
-                          placeholderTextColor={Colors.textMuted}
+                          placeholderTextColor={colors.textMuted}
                           value={couponCodeInput}
                           onChangeText={(t) => {
                             setCouponCodeInput(t.toUpperCase());
@@ -745,7 +859,7 @@ export const PosBillingScreen = () => {
                         </TouchableOpacity>
                       </View>
                       {!!couponError && (
-                        <Text style={styles.couponErrText}>{couponError}</Text>
+                        <Text style={[styles.couponErrText, { color: colors.danger }]}>{couponError}</Text>
                       )}
                       {availableCoupons.filter((c) => c.promo_code).length > 0 && (
                         <ScrollView
@@ -758,10 +872,10 @@ export const PosBillingScreen = () => {
                             .map((c) => (
                               <TouchableOpacity
                                 key={String(c.id)}
-                                style={styles.couponChip}
+                                style={[styles.couponChip, { backgroundColor: colors.accentLight }]}
                                 onPress={() => handleApplyCoupon(c.promo_code)}
                               >
-                                <Text style={styles.couponChipText}>
+                                <Text style={[styles.couponChipText, { color: colors.accent }]}>
                                   {c.promo_code} ({c.discount_percent || 'Offer'})
                                 </Text>
                               </TouchableOpacity>
@@ -775,29 +889,29 @@ export const PosBillingScreen = () => {
             </View>
 
             {/* Tax & Round-Off Summary */}
-            <View style={styles.breakdownBox}>
+            <View style={[styles.breakdownBox, { backgroundColor: colors.background }]}>
               <View style={styles.breakRow}>
-                <Text style={styles.breakLabel}>Subtotal</Text>
-                <Text style={styles.breakValue}>₹{subtotal.toFixed(2)}</Text>
+                <Text style={[styles.breakLabel, { color: colors.textSecondary }]}>Subtotal</Text>
+                <Text style={[styles.breakValue, { color: colors.text }]}>₹{subtotal.toFixed(2)}</Text>
               </View>
               {calculatedDiscount > 0 && (
                 <View style={styles.breakRow}>
-                  <Text style={[styles.breakLabel, { color: Colors.success }]}>Discount</Text>
-                  <Text style={[styles.breakValue, { color: Colors.success }]}>
+                  <Text style={[styles.breakLabel, { color: colors.success }]}>Discount</Text>
+                  <Text style={[styles.breakValue, { color: colors.success }]}>
                     - ₹{calculatedDiscount.toFixed(2)}
                   </Text>
                 </View>
               )}
               <View style={styles.breakRow}>
-                <Text style={styles.breakLabel}>Taxable + GST (CGST + SGST)</Text>
-                <Text style={styles.breakValue}>
+                <Text style={[styles.breakLabel, { color: colors.textSecondary }]}>Taxable + GST (CGST + SGST)</Text>
+                <Text style={[styles.breakValue, { color: colors.text }]}>
                   ₹{taxable.toFixed(2)} + ₹{(cgst + sgst).toFixed(2)}
                 </Text>
               </View>
               {Math.abs(roundOff) > 0.001 && (
                 <View style={styles.breakRow}>
-                  <Text style={styles.breakLabel}>Round Off (Nearest ₹1)</Text>
-                  <Text style={[styles.breakValue, { color: roundOff >= 0 ? Colors.success : Colors.warning }]}>
+                  <Text style={[styles.breakLabel, { color: colors.textSecondary }]}>Round Off (Nearest ₹1)</Text>
+                  <Text style={[styles.breakValue, { color: roundOff >= 0 ? colors.success : colors.warning }]}>
                     {roundOff >= 0 ? `+ ₹${roundOff.toFixed(2)}` : `- ₹${Math.abs(roundOff).toFixed(2)}`}
                   </Text>
                 </View>
@@ -807,15 +921,15 @@ export const PosBillingScreen = () => {
         )}
 
         {/* 4. Customer Details */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>3. Customer</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>3. Customer</Text>
 
-          <View style={styles.phoneRow}>
+          <View style={[styles.phoneRow, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <Text style={styles.countryCode}>+91</Text>
             <TextInput
-              style={styles.phoneInput}
+              style={[styles.phoneInput, { color: colors.text }]}
               placeholder="Customer Mobile *"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={customerPhone}
               onChangeText={setCustomerPhone}
               keyboardType="phone-pad"
@@ -825,17 +939,17 @@ export const PosBillingScreen = () => {
 
           <View style={[styles.twoCol, isSmallPhone && { flexDirection: 'column' }]}>
             <TextInput
-              style={[styles.input, !isSmallPhone && { flex: 1 }]}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }, !isSmallPhone && { flex: 1 }]}
               placeholder="Vehicle No. (Optional)"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={vehicleNo}
               onChangeText={(t) => setVehicleNo(t.toUpperCase())}
               autoCapitalize="characters"
             />
             <TextInput
-              style={[styles.input, !isSmallPhone && { flex: 1 }]}
+              style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }, !isSmallPhone && { flex: 1 }]}
               placeholder="Customer Name"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={customerName}
               onChangeText={setCustomerName}
             />
@@ -843,15 +957,19 @@ export const PosBillingScreen = () => {
         </View>
 
         {/* 5. All 4 Payment Modes */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>4. Mode of Payment</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>4. Mode of Payment</Text>
           <View style={styles.payGrid}>
             {PAYMENT_MODES.map((m) => {
               const active = paymentMethod === m.value;
               return (
                 <TouchableOpacity
                   key={m.value}
-                  style={[styles.payCard, active && styles.payCardActive]}
+                  style={[
+                    styles.payCard,
+                    { backgroundColor: colors.background, borderColor: colors.border },
+                    active && styles.payCardActive,
+                  ]}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setPaymentMethod(m.value);
@@ -862,9 +980,9 @@ export const PosBillingScreen = () => {
                   <Ionicons
                     name={m.icon}
                     size={16}
-                    color={active ? '#FFFFFF' : Colors.textSecondary}
+                    color={active ? '#FFFFFF' : colors.textSecondary}
                   />
-                  <Text style={[styles.payText, active && styles.payTextActive]} numberOfLines={1}>
+                  <Text style={[styles.payText, { color: colors.textSecondary }, active && styles.payTextActive]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </TouchableOpacity>
@@ -874,9 +992,9 @@ export const PosBillingScreen = () => {
 
           {paymentMethod === 'UPI' && (
             <TextInput
-              style={[styles.input, { marginTop: 4 }]}
+              style={[styles.input, { marginTop: 4, backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="UPI Ref / UTR Number (Optional)"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={paymentRef}
               onChangeText={setPaymentRef}
             />
@@ -884,9 +1002,9 @@ export const PosBillingScreen = () => {
 
           {paymentMethod === 'Bank Transfer' && (
             <TextInput
-              style={[styles.input, { marginTop: 4 }]}
+              style={[styles.input, { marginTop: 4, backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
               placeholder="Bank UTR / IMPS Reference No *"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               value={paymentRef}
               onChangeText={setPaymentRef}
               autoCapitalize="characters"
@@ -896,24 +1014,24 @@ export const PosBillingScreen = () => {
           {paymentMethod === 'Cash' && (
             <View style={styles.cashRow}>
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, { flex: 1, backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                 placeholder={`Cash Received (₹${grandTotal})`}
-                placeholderTextColor={Colors.textMuted}
+                placeholderTextColor={colors.textMuted}
                 value={cashTendered}
                 onChangeText={setCashTendered}
                 keyboardType="numeric"
               />
-              <View style={styles.changeBox}>
-                <Text style={styles.changeLabel}>Change</Text>
-                <Text style={styles.changeValue}>₹{changeReturn.toFixed(2)}</Text>
+              <View style={[styles.changeBox, { backgroundColor: colors.successLight }]}>
+                <Text style={[styles.changeLabel, { color: colors.textSecondary }]}>Change</Text>
+                <Text style={[styles.changeValue, { color: colors.success }]}>₹{changeReturn.toFixed(2)}</Text>
               </View>
             </View>
           )}
 
           {paymentMethod === 'Credit' && (
-            <View style={styles.creditNote}>
-              <Ionicons name="information-circle-outline" size={16} color={Colors.accent} />
-              <Text style={styles.creditNoteText}>
+            <View style={[styles.creditNote, { backgroundColor: colors.accentLight }]}>
+              <Ionicons name="information-circle-outline" size={16} color={colors.accent} />
+              <Text style={[styles.creditNoteText, { color: colors.primary }]}>
                 Billed under Revolving Credit (30 Days)
               </Text>
             </View>
@@ -958,40 +1076,40 @@ export const PosBillingScreen = () => {
           <View
             style={[
               styles.modalSheet,
-              { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+              { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 16) + 8 },
             ]}
           >
-            <View style={styles.sheetTop}>
+            <View style={[styles.sheetTop, { borderBottomColor: colors.border }]}>
               <View style={styles.sheetTitleWrap}>
-                <Ionicons name="checkmark-circle" size={26} color={Colors.success} />
+                <Ionicons name="checkmark-circle" size={26} color={colors.success} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.sheetTitle}>
+                  <Text style={[styles.sheetTitle, { color: colors.text }]}>
                     Invoice #{generatedInvoice?.invoiceNumber}
                   </Text>
-                  <Text style={styles.sheetSub}>Tax Invoice Generated</Text>
+                  <Text style={[styles.sheetSub, { color: colors.textSecondary }]}>Tax Invoice Generated</Text>
                 </View>
               </View>
               <TouchableOpacity onPress={() => setIsSuccessModalOpen(false)}>
-                <Ionicons name="close" size={24} color={Colors.textSecondary} />
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            <View style={styles.previewCard}>
+            <View style={[styles.previewCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
               <View style={styles.previewRow}>
-                <Text style={styles.previewLabel}>Customer</Text>
-                <Text style={styles.previewVal}>
+                <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>Customer</Text>
+                <Text style={[styles.previewVal, { color: colors.text }]}>
                   {generatedInvoice?.customerName} ({generatedInvoice?.customerPhone})
                 </Text>
               </View>
               {!!generatedInvoice?.vehicleNumber && (
                 <View style={styles.previewRow}>
-                  <Text style={styles.previewLabel}>Vehicle</Text>
-                  <Text style={styles.previewVal}>{generatedInvoice?.vehicleNumber}</Text>
+                  <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>Vehicle</Text>
+                  <Text style={[styles.previewVal, { color: colors.text }]}>{generatedInvoice?.vehicleNumber}</Text>
                 </View>
               )}
               <View style={styles.previewRow}>
-                <Text style={styles.previewLabel}>Total Payable</Text>
-                <Text style={[styles.previewVal, { color: Colors.accent, fontWeight: '800' }]}>
+                <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>Total Payable</Text>
+                <Text style={[styles.previewVal, { color: colors.accent, fontWeight: '800' }]}>
                   ₹{generatedInvoice?.grandTotal.toLocaleString('en-IN')} ({generatedInvoice?.paymentMethod})
                 </Text>
               </View>
@@ -1020,6 +1138,77 @@ export const PosBillingScreen = () => {
                 </Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Approved B2B Orders Modal */}
+      <Modal visible={isB2BModalOpen} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View
+            style={[
+              styles.modalSheet,
+              { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 16) + 8 },
+            ]}
+          >
+            <View style={[styles.sheetTop, { borderBottomColor: colors.border }]}>
+              <View style={styles.sheetTitleWrap}>
+                <Ionicons name="briefcase" size={22} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.sheetTitle, { color: colors.text }]}>
+                    Approved B2B Orders ({approvedOrders.length})
+                  </Text>
+                  <Text style={[styles.sheetSub, { color: colors.textSecondary }]}>
+                    Tap an order to load items and generate a GST invoice
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity onPress={() => setIsB2BModalOpen(false)}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 360, marginTop: 12 }}>
+              {approvedOrders.map((ord) => {
+                const estTotal =
+                  parseFloat(String(ord.total_estimated_value ?? ord.total_amount ?? 0)) || 0;
+                return (
+                  <View
+                    key={String(ord.id)}
+                    style={[styles.b2bOrderCard, { backgroundColor: colors.background, borderColor: colors.border }]}
+                  >
+                    <View style={styles.b2bOrderTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.b2bOrderNum, { color: colors.accent }]}>
+                          {ord.order_number}
+                        </Text>
+                        <Text style={[styles.b2bOrderComp, { color: colors.text }]} numberOfLines={1}>
+                          {ord.distributor_company || ord.distributor_name}
+                        </Text>
+                      </View>
+                      <Text style={[styles.b2bOrderAmt, { color: colors.primary }]}>
+                        ₹{estTotal.toLocaleString('en-IN')}
+                      </Text>
+                    </View>
+
+                    <Text style={[styles.b2bOrderItems, { color: colors.textSecondary }]} numberOfLines={2}>
+                      {(ord.items || [])
+                        .map((i) => `${i.product_name} (${i.pack_size}) × ${i.quantity}`)
+                        .join(', ')}
+                    </Text>
+
+                    <TouchableOpacity
+                      style={styles.b2bLoadBtn}
+                      onPress={() => handleLoadB2BOrder(ord)}
+                      activeOpacity={0.85}
+                    >
+                      <Ionicons name="receipt-outline" size={16} color="#FFFFFF" />
+                      <Text style={styles.b2bLoadBtnText}>Load & Generate Invoice</Text>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1612,5 +1801,90 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '800',
     fontSize: 14,
+  },
+  b2bBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  b2bBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  b2bBannerText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  b2bBannerLink: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  b2bActiveBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 8,
+  },
+  b2bActiveText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  b2bCancelText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  b2bOrderCard: {
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    marginBottom: 10,
+    gap: 8,
+  },
+  b2bOrderTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  b2bOrderNum: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  b2bOrderComp: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  b2bOrderAmt: {
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  b2bOrderItems: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  b2bLoadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: Colors.accent,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  b2bLoadBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

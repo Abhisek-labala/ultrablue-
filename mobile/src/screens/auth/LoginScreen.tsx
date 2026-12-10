@@ -136,12 +136,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
           })}
         </View>
 
-        {/* Active Role Meta Card */}
-        <View style={styles.roleBanner}>
-          <Text style={styles.roleBannerTitle}>{roleMeta[selectedRole].title}</Text>
-          <Text style={styles.roleBannerSub}>{roleMeta[selectedRole].subtitle}</Text>
-        </View>
-
         {/* Form Card */}
         <View style={styles.card}>
           <Text style={styles.inputLabel}>
@@ -203,46 +197,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
               </View>
             )}
           </TouchableOpacity>
-
-          {/* Quick Demo Fill Buttons Matching Web */}
-          <View style={styles.demoSection}>
-            <Text style={styles.demoLabel}>Demo Fast Fill:</Text>
-            <View style={styles.demoButtons}>
-              <TouchableOpacity
-                style={[styles.demoBtn, selectedRole === 'operator' && styles.demoBtnActive]}
-                onPress={() => fillQuickDemo('operator')}
-              >
-                <Text style={[styles.demoBtnText, selectedRole === 'operator' && styles.demoBtnTextActive]}>
-                  Sales Operator
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.demoBtn, selectedRole === 'distributor' && styles.demoBtnActive]}
-                onPress={() => fillQuickDemo('distributor')}
-              >
-                <Text style={[styles.demoBtnText, selectedRole === 'distributor' && styles.demoBtnTextActive]}>
-                  Distributor
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
         </View>
-
-        {/* Server Connection Pill */}
-        <TouchableOpacity
-          style={styles.serverPill}
-          onPress={() => {
-            setTempUrl(serverUrl);
-            setShowConfig(true);
-          }}
-        >
-          <Ionicons name="wifi" size={14} color="#0066FF" />
-          <Text style={styles.serverPillText} numberOfLines={1}>
-            API Host: {serverUrl}
-          </Text>
-          <Ionicons name="pencil" size={12} color={Colors.accent} />
-        </TouchableOpacity>
       </ScrollView>
 
       {/* Server IP Config Modal */}

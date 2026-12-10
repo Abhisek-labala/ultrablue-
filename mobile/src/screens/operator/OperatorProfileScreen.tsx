@@ -1,160 +1,170 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { Colors } from '../../theme/colors';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 export const OperatorProfileScreen = () => {
-  const { user, logout, serverUrl } = useAuth();
+  const { user, logout } = useAuth();
+  const { colors } = useTheme();
 
   const handleLogout = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert('Sign Out', 'Sign out of active forecourt POS terminal?', [
+    Alert.alert('Sign Out', 'Sign out of active POS terminal?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign Out', style: 'destructive', onPress: logout },
     ]);
   };
 
   return (
-    <View style={styles.container}>
-      {/* Profile Header */}
-      <View style={styles.headerCard}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Clean Hero Profile Card */}
+      <View style={styles.heroCard}>
         <View style={styles.avatar}>
-          <Ionicons name="speedometer" size={32} color={Colors.primary} />
+          <Ionicons name="person" size={28} color="#FFFFFF" />
         </View>
         <Text style={styles.name}>{user?.name || 'Forecourt Operator'}</Text>
-        <Text style={styles.subtext}>Station Sales Duty</Text>
-        <View style={styles.stationBadge}>
-          <Ionicons name="location" size={14} color="#1E40AF" />
-          <Text style={styles.stationText}>{user?.organization || 'Assigned Depot 01'}</Text>
+        <Text style={styles.subtext}>Sales & POS Operator</Text>
+        <View style={styles.activeBadge}>
+          <Ionicons name="shield-checkmark" size={13} color="#34D399" />
+          <Text style={styles.activeText}>Active Shift Duty</Text>
         </View>
       </View>
 
-      {/* Info List */}
-      <View style={styles.card}>
+      {/* Operator Details Card */}
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>Terminal Credentials</Text>
+
         <View style={styles.row}>
-          <Text style={styles.label}>Operator Email</Text>
-          <Text style={styles.val}>{user?.email}</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Operator Name</Text>
+          <Text style={[styles.val, { color: colors.text }]}>{user?.name || '—'}</Text>
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
         <View style={styles.row}>
-          <Text style={styles.label}>Terminal Station</Text>
-          <Text style={styles.val}>{user?.organization || 'Cuttack Central Plant'}</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Email Address</Text>
+          <Text style={[styles.val, { color: colors.text }]}>{user?.email || '—'}</Text>
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
         <View style={styles.row}>
-          <Text style={styles.label}>Backend Host</Text>
-          <Text style={[styles.val, { fontSize: 11 }]} numberOfLines={1}>
-            {serverUrl}
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Assigned Depot</Text>
+          <Text style={[styles.val, { color: colors.accent }]}>
+            {user?.organization || 'Central Plant Depot'}
           </Text>
         </View>
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Role</Text>
+          <Text style={[styles.val, { color: colors.text }]}>POS Sales Operator</Text>
+        </View>
       </View>
 
-      {/* Logout Button */}
-      <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={20} color="#EF4444" style={{ marginRight: 8 }} />
-        <Text style={styles.logoutText}>End Shift & Logout</Text>
+      {/* Sign Out Button */}
+      <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
+        <Ionicons name="log-out-outline" size={18} color={Colors.danger} />
+        <Text style={styles.logoutText}>Sign Out</Text>
       </TouchableOpacity>
-
-      <Text style={styles.version}>UltraBlue+ POS Terminal v1.0</Text>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
-    padding: 16,
   },
-  headerCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 24,
+  content: {
+    padding: 16,
+    paddingBottom: 32,
+    gap: 16,
+  },
+  heroCard: {
+    backgroundColor: Colors.primaryDark,
+    borderRadius: 18,
+    padding: 22,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    marginBottom: 16,
+    gap: 6,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: Colors.accentLight,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 4,
   },
   name: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.primary,
+    color: '#FFFFFF',
+    textAlign: 'center',
   },
   subtext: {
     fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
+    color: '#94A3B8',
   },
-  stationBadge: {
+  activeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DBEAFE',
+    gap: 5,
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    gap: 4,
-    marginTop: 10,
+    marginTop: 4,
   },
-  stationText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#1E40AF',
+  activeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#34D399',
   },
   card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: Colors.border,
-    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 8,
   },
   row: {
-    paddingVertical: 8,
+    paddingVertical: 10,
+    gap: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: '#F1F5F9',
   },
   label: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    marginBottom: 2,
+    fontSize: 11,
+    fontWeight: '600',
   },
   val: {
     fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
+    fontWeight: '700',
   },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEF2F2',
+    gap: 8,
+    backgroundColor: Colors.dangerLight,
     borderWidth: 1,
     borderColor: '#FECACA',
     borderRadius: 12,
     paddingVertical: 14,
   },
   logoutText: {
-    color: '#EF4444',
+    color: Colors.danger,
     fontSize: 14,
-    fontWeight: 'bold',
-  },
-  version: {
-    textAlign: 'center',
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 24,
+    fontWeight: '800',
   },
 });

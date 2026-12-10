@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { Colors } from '../../theme/colors';
 import { DistributorAPI, DistributorOrder } from '../../api';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +17,7 @@ import { useNavigation } from '@react-navigation/native';
 
 export const DistributorDashboardScreen = () => {
   const { user } = useAuth();
+  const { colors } = useTheme();
   const navigation = useNavigation<any>();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -25,12 +27,16 @@ export const DistributorDashboardScreen = () => {
 
   const loadData = async () => {
     try {
-      const ordersList = await DistributorAPI.getOrders();
+      const ordersList = await DistributorAPI.getOrders({
+        distributor_id: user?.id,
+        phone: user?.phone,
+      });
       setOrders(ordersList.slice(0, 5));
 
-      if (user?.id) {
+      const lookupId = user?.id || user?.phone || user?.email;
+      if (lookupId) {
         try {
-          const ledger = await DistributorAPI.getCreditLedger(user.id);
+          const ledger = await DistributorAPI.getCreditLedger(lookupId);
           setCreditData(ledger?.data || ledger);
         } catch {
           // ignore if ledger not initialized
@@ -53,20 +59,29 @@ export const DistributorDashboardScreen = () => {
     loadData();
   };
 
-  const creditLimit = creditData?.credit_limit || 250000;
-  const currentOutstanding = creditData?.current_outstanding || 45000;
-  const availableCredit = Math.max(0, creditLimit - currentOutstanding);
+  const distCredit = creditData?.distributor || creditData;
+  const creditLimit = parseFloat(String(distCredit?.credit_limit ?? 0)) || 0;
+  const currentOutstanding =
+    parseFloat(String(distCredit?.outstanding_credit ?? distCredit?.current_outstanding ?? 0)) || 0;
+  const availableCredit =
+    distCredit?.available_credit !== undefined
+      ? parseFloat(String(distCredit.available_credit)) || 0
+      : Math.max(0, creditLimit - currentOutstanding);
 
   return (
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       {/* Welcome Banner */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.companyName}>{user?.organization || 'Distributor Partner'}</Text>
-          <Text style={styles.subtext}>Authorized UltraBlue+ Wholesale Portal</Text>
+        <View style={{ flex: 1, marginRight: 8 }}>
+          <Text style={[styles.companyName, { color: colors.text }]} numberOfLines={1}>
+            {distCredit?.company_name || user?.organization || 'Distributor Partner'}
+          </Text>
+          <Text style={[styles.subtext, { color: colors.textSecondary }]}>
+            Authorized UltraBlue+ Wholesale Portal
+          </Text>
         </View>
         <View style={styles.verifiedBadge}>
           <Ionicons name="checkmark-circle" size={14} color="#10B981" />
@@ -75,7 +90,7 @@ export const DistributorDashboardScreen = () => {
       </View>
 
       {/* Credit Summary Card */}
-      <View style={styles.creditCard}>
+      <View style={[styles.creditCard, { borderWidth: 1, borderColor: 'rgba(56, 189, 248, 0.22)' }]}>
         <View style={styles.creditCardHeader}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Ionicons name="card" size={20} color="#fff" style={{ marginRight: 8 }} />
@@ -111,51 +126,51 @@ export const DistributorDashboardScreen = () => {
       {/* Quick Action Shortcuts */}
       <View style={styles.actionsRow}>
         <TouchableOpacity
-          style={styles.actionBtn}
+          style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
           onPress={() => navigation.navigate('Catalog')}
         >
           <View style={[styles.actionIcon, { backgroundColor: '#E0F2FE' }]}>
             <Ionicons name="cart" size={22} color="#0284C7" />
           </View>
-          <Text style={styles.actionText}>Place Order</Text>
+          <Text style={[styles.actionText, { color: colors.text }]}>Place Order</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.actionBtn}
+          style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
           onPress={() => navigation.navigate('Orders')}
         >
           <View style={[styles.actionIcon, { backgroundColor: '#FEF3C7' }]}>
             <Ionicons name="time" size={22} color="#D97706" />
           </View>
-          <Text style={styles.actionText}>Track Orders</Text>
+          <Text style={[styles.actionText, { color: colors.text }]}>Track Orders</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.actionBtn}
+          style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
           onPress={() => navigation.navigate('Ledger')}
         >
           <View style={[styles.actionIcon, { backgroundColor: '#DCFCE7' }]}>
             <Ionicons name="receipt" size={22} color="#15803D" />
           </View>
-          <Text style={styles.actionText}>Ledger</Text>
+          <Text style={[styles.actionText, { color: colors.text }]}>Ledger</Text>
         </TouchableOpacity>
       </View>
 
       {/* Recent Orders Section */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Recent Requisitions</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Requisitions</Text>
         <TouchableOpacity onPress={() => navigation.navigate('Orders')}>
           <Text style={styles.viewAll}>See All ({orders.length})</Text>
         </TouchableOpacity>
       </View>
 
       {loading ? (
-        <ActivityIndicator color={Colors.primary} style={{ marginTop: 20 }} />
+        <ActivityIndicator color={colors.accent} style={{ marginTop: 20 }} />
       ) : orders.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Ionicons name="document-text-outline" size={36} color={Colors.textMuted} />
-          <Text style={styles.emptyTitle}>No orders placed yet</Text>
-          <Text style={styles.emptySubtitle}>
+        <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Ionicons name="document-text-outline" size={36} color={colors.textMuted} />
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>No orders placed yet</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
             Browse our catalog to submit your first B2B stock requisition.
           </Text>
           <TouchableOpacity
@@ -167,9 +182,9 @@ export const DistributorDashboardScreen = () => {
         </View>
       ) : (
         orders.map((ord) => (
-          <View key={ord.id} style={styles.orderCard}>
+          <View key={ord.id} style={[styles.orderCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.orderTop}>
-              <Text style={styles.orderNum}>{ord.order_number || `ORD-#${ord.id}`}</Text>
+              <Text style={[styles.orderNum, { color: colors.text }]}>{ord.order_number || `ORD-#${ord.id}`}</Text>
               <View
                 style={[
                   styles.statusBadge,
@@ -182,11 +197,11 @@ export const DistributorDashboardScreen = () => {
               </View>
             </View>
             <View style={styles.orderBottom}>
-              <Text style={styles.orderDate}>
-                {ord.created_at ? new Date(ord.created_at).toLocaleDateString() : 'Recent'}
+              <Text style={[styles.orderDate, { color: colors.textSecondary }]}>
+                {ord.created_at ? new Date(ord.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Recent'}
               </Text>
-              <Text style={styles.orderTotal}>
-                ₹{parseFloat(String(ord.total_amount || 0)).toLocaleString()}
+              <Text style={[styles.orderTotal, { color: colors.primary }]}>
+                ₹{parseFloat(String(ord.total_estimated_value ?? ord.total_amount ?? 0)).toLocaleString('en-IN')}
               </Text>
             </View>
           </View>

@@ -231,6 +231,19 @@ class DistributorController extends Controller
 
         DB::table('distributor_profiles')->where('id', $id)->update($updateData);
 
+        $profile = DB::table('distributor_profiles')->where('id', $id)->first();
+        if ($profile && !empty($profile->email)) {
+            $userStatus = match ($validated['account_status']) {
+                'APPROVED' => 'ACTIVE',
+                'REJECTED', 'SUSPENDED' => 'SUSPENDED',
+                default => 'PENDING',
+            };
+            DB::table('users')
+                ->whereRaw('LOWER(email) = ?', [strtolower(trim($profile->email))])
+                ->where('role', 'distributor')
+                ->update(['status' => $userStatus, 'updated_at' => now()]);
+        }
+
         // Also synchronize user profile details in users table
         $dist = DB::table('distributor_profiles')->where('id', $id)->first();
         if ($dist) {
@@ -260,6 +273,19 @@ class DistributorController extends Controller
         if (isset($validated['credit_limit'])) $updateData['credit_limit'] = (float) $validated['credit_limit'];
 
         DB::table('distributor_profiles')->where('id', $id)->update($updateData);
+
+        $profile = DB::table('distributor_profiles')->where('id', $id)->first();
+        if ($profile && !empty($profile->email)) {
+            $userStatus = match ($validated['account_status']) {
+                'APPROVED' => 'ACTIVE',
+                'REJECTED', 'SUSPENDED' => 'SUSPENDED',
+                default => 'PENDING',
+            };
+            DB::table('users')
+                ->whereRaw('LOWER(email) = ?', [strtolower(trim($profile->email))])
+                ->where('role', 'distributor')
+                ->update(['status' => $userStatus, 'updated_at' => now()]);
+        }
 
         return response()->json([
             'success' => true,

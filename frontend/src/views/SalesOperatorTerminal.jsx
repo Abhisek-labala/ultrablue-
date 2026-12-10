@@ -122,6 +122,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
   const [shiftCustomTo, setShiftCustomTo] = useState(todayIso);
   const [isReconcileModalOpen, setIsReconcileModalOpen] = useState(false);
   const [reconciliations, setReconciliations] = useState([]);
+  const [recPage, setRecPage] = useState(1);
   const [isSavingReconcile, setIsSavingReconcile] = useState(false);
 
   // Approved B2B Distributor Orders State
@@ -417,7 +418,7 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
     setSelectedDistributorOrder(order);
     setCustomerName(order.distributorCompany || order.distributorName || '');
     setCustomerPhone(order.distributorPhone || '');
-    setVehicleNo('DEPOT DISPATCH');
+    setVehicleNo('');
     setPaymentMethod('Credit');
     setB2bPaymentMode('FULL_CREDIT');
     setPartPaymentAmount('');
@@ -2320,47 +2321,78 @@ export const SalesOperatorTerminal = ({ authUser, activeTab: externalTab, onTabC
           </div>
 
           {/* Saved Shift Reconciliations History */}
-          {reconciliations.length > 0 && (
-            <div className="ub-card" style={{ padding: '20px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-navy-primary)', marginBottom: '12px' }}>
-                Saved Shift Reconciliations
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {reconciliations.slice(0, 8).map(rec => (
-                  <div
-                    key={rec.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '10px',
-                      padding: '10px 14px',
-                      backgroundColor: 'var(--bg-app)',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-light)',
-                      fontSize: '12px'
-                    }}
-                  >
-                    <div>
-                      <strong style={{ color: 'var(--text-link)' }}>{rec.reconcile_code}</strong>
-                      <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
-                        {rec.reconcile_date} • {rec.operator_name} • {rec.bills_count} Bills
+          {reconciliations.length > 0 && (() => {
+            const REC_PAGE_SIZE = 5;
+            const recTotalPages = Math.max(1, Math.ceil(reconciliations.length / REC_PAGE_SIZE));
+            const safeRecPage = Math.min(recPage, recTotalPages);
+            const recSlice = reconciliations.slice((safeRecPage - 1) * REC_PAGE_SIZE, safeRecPage * REC_PAGE_SIZE);
+            return (
+              <div className="ub-card" style={{ padding: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-navy-primary)', margin: 0 }}>
+                    Saved Shift Reconciliations ({reconciliations.length})
+                  </h3>
+                  {reconciliations.length > REC_PAGE_SIZE && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        disabled={safeRecPage === 1}
+                        onClick={() => setRecPage(p => Math.max(1, p - 1))}
+                      >
+                        Prev
+                      </Button>
+                      <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+                        Page {safeRecPage} of {recTotalPages}
                       </span>
+                      <Button
+                        size="xs"
+                        variant="secondary"
+                        disabled={safeRecPage === recTotalPages}
+                        onClick={() => setRecPage(p => Math.min(recTotalPages, p + 1))}
+                      >
+                        Next
+                      </Button>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        Cash ₹{Number(rec.cash_amount || 0).toLocaleString('en-IN')} | UPI ₹{Number(rec.upi_amount || 0).toLocaleString('en-IN')} | Bank ₹{Number(rec.bank_amount || 0).toLocaleString('en-IN')} | Credit ₹{Number(rec.credit_amount || 0).toLocaleString('en-IN')}
-                      </span>
-                      <strong style={{ fontSize: '13px' }}>
-                        ₹{Number(rec.total_revenue || 0).toLocaleString('en-IN')}
-                      </strong>
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {recSlice.map(rec => (
+                    <div
+                      key={rec.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '10px',
+                        padding: '10px 14px',
+                        backgroundColor: 'var(--bg-app)',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border-light)',
+                        fontSize: '12px'
+                      }}
+                    >
+                      <div>
+                        <strong style={{ color: 'var(--text-link)' }}>{rec.reconcile_code}</strong>
+                        <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
+                          {rec.reconcile_date} • {rec.operator_name} • {rec.bills_count} Bills
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <span style={{ color: 'var(--text-secondary)' }}>
+                          Cash ₹{Number(rec.cash_amount || 0).toLocaleString('en-IN')} | UPI ₹{Number(rec.upi_amount || 0).toLocaleString('en-IN')} | Bank ₹{Number(rec.bank_amount || 0).toLocaleString('en-IN')} | Credit ₹{Number(rec.credit_amount || 0).toLocaleString('en-IN')}
+                        </span>
+                        <strong style={{ fontSize: '13px' }}>
+                          ₹{Number(rec.total_revenue || 0).toLocaleString('en-IN')}
+                        </strong>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <Modal
             isOpen={isReconcileModalOpen}
