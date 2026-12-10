@@ -1,63 +1,18 @@
-import { Asset } from 'expo-asset';
-import { File } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Alert, Image, Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { COMPANY_INFO, numberToWords } from '../config/companyInfo';
-
-const BRAND_LOGO_ASSET = require('../../assets/images/ultrablue_brand_logo.png');
-const COMPANY_LOGO_ASSET = require('../../assets/images/ayush_green_energy_logo.jpg');
+import { BRAND_LOGO_DATA_URI, COMPANY_LOGO_DATA_URI } from './receiptLogos';
 
 interface ReceiptLogos {
   brandLogoUri: string;
   companyLogoUri: string;
 }
 
-let cachedLogos: ReceiptLogos | null = null;
-
-const assetToDataUri = async (
-  assetModule: number,
-  mimeType: string
-): Promise<string> => {
-  try {
-    const asset = Asset.fromModule(assetModule);
-    await asset.downloadAsync();
-    const localUri = asset.localUri || asset.uri;
-
-    if (localUri && localUri.startsWith('file://')) {
-      const base64 = await new File(localUri).base64();
-      if (base64) {
-        return `data:${mimeType};base64,${base64}`;
-      }
-    }
-
-    const fallbackUri = localUri || Image.resolveAssetSource(assetModule)?.uri;
-    if (!fallbackUri) return '';
-    const response = await fetch(fallbackUri);
-    const blob = await response.blob();
-    return await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () =>
-        resolve(typeof reader.result === 'string' ? reader.result : '');
-      reader.onerror = () => resolve('');
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return '';
-  }
-};
-
-const resolveLogoDataUris = async (): Promise<ReceiptLogos> => {
-  if (cachedLogos && cachedLogos.brandLogoUri && cachedLogos.companyLogoUri) {
-    return cachedLogos;
-  }
-  const [brandLogoUri, companyLogoUri] = await Promise.all([
-    assetToDataUri(BRAND_LOGO_ASSET, 'image/png'),
-    assetToDataUri(COMPANY_LOGO_ASSET, 'image/jpeg'),
-  ]);
-  cachedLogos = { brandLogoUri, companyLogoUri };
-  return cachedLogos;
-};
+const resolveLogoDataUris = async (): Promise<ReceiptLogos> => ({
+  brandLogoUri: BRAND_LOGO_DATA_URI,
+  companyLogoUri: COMPANY_LOGO_DATA_URI,
+});
 
 export interface InvoiceReceiptItem {
   name: string;
