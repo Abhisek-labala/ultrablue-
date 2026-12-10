@@ -31,18 +31,23 @@ const getDefaultApiUrl = () => {
     return process.env.EXPO_PUBLIC_API_URL;
   }
 
-  // 2. Auto-detected IP from Expo Metro Bundler (e.g. 192.168.1.9)
+  // 2. Production / standalone builds default to the live server
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) {
+    return 'https://ultrablueplus.com/api';
+  }
+
+  // 3. Auto-detected IP from Expo Metro Bundler (e.g. 192.168.1.9)
   const detectedIp = getDetectedHostIp();
   if (detectedIp) {
     return `http://${detectedIp}:8000/api`;
   }
 
-  // 3. Fallback to this workstation's Wi-Fi LAN IP
+  // 4. Fallback to this workstation's Wi-Fi LAN IP
   if (Platform.OS === 'android' || Platform.OS === 'ios') {
     return 'http://192.168.1.9:8000/api';
   }
 
-  // 4. Default for Web / Desktop
+  // 5. Default for Web / Desktop
   return 'http://localhost:8000/api';
 };
 

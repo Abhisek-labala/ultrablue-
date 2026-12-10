@@ -40,6 +40,12 @@
     "plugins": [
       "expo-secure-store",
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "a223e377-bf61-4ce7-b19f-442c283d256e"
+      }
+    },
+    "owner": "abhisek0106"
   }
 }
