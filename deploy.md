@@ -152,3 +152,9 @@ ufw reload
 # 2. Ensure Nginx is actively running
 systemctl restart nginx
 systemctl status nginx --no-pager
+
+
+# for expo push code 
+
+cd d:\personal\Ultrablueplus\mobile
+npx eas-cli build -p android --profile preview
