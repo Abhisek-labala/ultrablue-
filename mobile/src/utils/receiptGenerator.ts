@@ -1,3 +1,5 @@
+import { Asset } from 'expo-asset';
+import { File } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Alert, Image, Linking } from 'react-native';
@@ -13,11 +15,25 @@ interface ReceiptLogos {
 
 let cachedLogos: ReceiptLogos | null = null;
 
-const assetToDataUri = async (assetModule: number): Promise<string> => {
+const assetToDataUri = async (
+  assetModule: number,
+  mimeType: string
+): Promise<string> => {
   try {
-    const resolved = Image.resolveAssetSource(assetModule);
-    if (!resolved?.uri) return '';
-    const response = await fetch(resolved.uri);
+    const asset = Asset.fromModule(assetModule);
+    await asset.downloadAsync();
+    const localUri = asset.localUri || asset.uri;
+
+    if (localUri && localUri.startsWith('file://')) {
+      const base64 = await new File(localUri).base64();
+      if (base64) {
+        return `data:${mimeType};base64,${base64}`;
+      }
+    }
+
+    const fallbackUri = localUri || Image.resolveAssetSource(assetModule)?.uri;
+    if (!fallbackUri) return '';
+    const response = await fetch(fallbackUri);
     const blob = await response.blob();
     return await new Promise<string>((resolve) => {
       const reader = new FileReader();
@@ -32,12 +48,12 @@ const assetToDataUri = async (assetModule: number): Promise<string> => {
 };
 
 const resolveLogoDataUris = async (): Promise<ReceiptLogos> => {
-  if (cachedLogos && (cachedLogos.brandLogoUri || cachedLogos.companyLogoUri)) {
+  if (cachedLogos && cachedLogos.brandLogoUri && cachedLogos.companyLogoUri) {
     return cachedLogos;
   }
   const [brandLogoUri, companyLogoUri] = await Promise.all([
-    assetToDataUri(BRAND_LOGO_ASSET),
-    assetToDataUri(COMPANY_LOGO_ASSET),
+    assetToDataUri(BRAND_LOGO_ASSET, 'image/png'),
+    assetToDataUri(COMPANY_LOGO_ASSET, 'image/jpeg'),
   ]);
   cachedLogos = { brandLogoUri, companyLogoUri };
   return cachedLogos;

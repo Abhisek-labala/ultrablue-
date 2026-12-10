@@ -1,35 +1,20 @@
 {
   "expo": {
-    "name": "UltraBlue+ Mobile",
-    "slug": "ultrablueplus-mobile",
+    "name": "UltraBlue+",
+    "slug": "ultrablueplus",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0A1A2F"
-    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ultrablueplus.mobile",
-      "splash": {
-        "image": "./assets/splash-icon.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#0A1A2F"
-      }
+      "bundleIdentifier": "com.ultrablueplus.mobile"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A1A2F",
+        "backgroundColor": "#030F2A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png"
-      },
-      "splash": {
-        "image": "./assets/splash-icon.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#0A1A2F"
       },
       "package": "com.ultrablueplus.mobile",
       "predictiveBackGestureEnabled": false
@@ -39,7 +24,19 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-font",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 280,
+          "resizeMode": "contain",
+          "backgroundColor": "#030F2A"
+        }
+      ],
+      "expo-asset"
     ],
     "extra": {
       "eas": {
