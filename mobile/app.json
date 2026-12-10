@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "UltraBlue+",
-    "slug": "ultrablueplus",
+    "slug": "ultrablueplus-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

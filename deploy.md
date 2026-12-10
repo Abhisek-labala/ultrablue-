@@ -158,3 +158,6 @@ systemctl status nginx --no-pager
 
 cd d:\personal\Ultrablueplus\mobile
 npx eas-cli build -p android --profile preview
+ew
+# or for Play Store (.aab):
+npx eas-cli build -p android --profile production
