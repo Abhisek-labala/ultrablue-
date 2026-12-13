@@ -12,6 +12,7 @@ import {
   ScrollView,
   Image,
   RefreshControl,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../theme/colors';
@@ -314,8 +315,16 @@ export const DistributorCatalogScreen = () => {
       )}
 
       {/* Checkout Review Modal */}
-      <Modal visible={showCheckout} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
+      <Modal
+        visible={showCheckout}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowCheckout(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior="padding"
+        >
           <View
             style={[
               styles.modalSheet,
@@ -329,7 +338,10 @@ export const DistributorCatalogScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 280, marginVertical: 10 }}>
+            <ScrollView
+              style={{ maxHeight: 280, flexShrink: 1, marginVertical: 10 }}
+              keyboardShouldPersistTaps="handled"
+            >
               {cartList.map((item) => (
                 <View key={item.sku} style={styles.sheetItemRow}>
                   <View style={{ flex: 1 }}>
@@ -373,7 +385,7 @@ export const DistributorCatalogScreen = () => {
               )}
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -574,6 +586,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
+    maxHeight: '92%',
   },
   sheetHeader: {
     flexDirection: 'row',

@@ -48,7 +48,7 @@ const OperatorTopBar: React.FC = () => {
 export const OperatorNav = () => {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const bottomInset = Math.max(insets.bottom, 8);
+  const bottomInset = Platform.OS === 'android' ? Math.max(insets.bottom, 12) : Math.max(insets.bottom, 8);
 
   return (
     <Tab.Navigator
@@ -56,6 +56,7 @@ export const OperatorNav = () => {
         header: () => <OperatorTopBar />,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -64,7 +65,7 @@ export const OperatorNav = () => {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 54 + bottomInset,
+          height: 60 + bottomInset,
           paddingBottom: bottomInset,
           paddingTop: 6,
           elevation: 8,

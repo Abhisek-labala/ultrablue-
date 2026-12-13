@@ -903,9 +903,15 @@ export const PosBillingScreen = () => {
                 </View>
               )}
               <View style={styles.breakRow}>
-                <Text style={[styles.breakLabel, { color: colors.textSecondary }]}>Taxable + GST (CGST + SGST)</Text>
+                <Text style={[styles.breakLabel, { color: colors.textSecondary }]}>Taxable Amount</Text>
                 <Text style={[styles.breakValue, { color: colors.text }]}>
-                  ₹{taxable.toFixed(2)} + ₹{(cgst + sgst).toFixed(2)}
+                  ₹{taxable.toFixed(2)}
+                </Text>
+              </View>
+              <View style={styles.breakRow}>
+                <Text style={[styles.breakLabel, { color: colors.textSecondary }]}>GST (CGST + SGST)</Text>
+                <Text style={[styles.breakValue, { color: colors.text }]}>
+                  ₹{(cgst + sgst).toFixed(2)}
                 </Text>
               </View>
               {Math.abs(roundOff) > 0.001 && (
@@ -1564,9 +1570,11 @@ const styles = StyleSheet.create({
   breakRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     gap: 8,
   },
   breakLabel: {
+    flex: 1,
     fontSize: 12,
     color: Colors.textSecondary,
   },
@@ -1574,6 +1582,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: Colors.text,
+    textAlign: 'right',
+    flexShrink: 0,
   },
   phoneRow: {
     flexDirection: 'row',
