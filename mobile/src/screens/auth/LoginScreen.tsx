@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { Colors } from '../../theme/colors';
 import { Logo } from '../../components/Logo';
+import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
@@ -30,6 +31,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [tempUrl, setTempUrl] = useState(serverUrl);
 
   const roleMeta = {
@@ -198,7 +200,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
             )}
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity
+          onPress={() => setShowPrivacy(true)}
+          style={{ alignSelf: 'center', marginTop: 18, paddingVertical: 6 }}
+        >
+          <Text style={{ color: '#94A3B8', fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>
+            Privacy Policy
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
+
+      <PrivacyPolicyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
 
       {/* Server IP Config Modal */}
       <Modal visible={showConfig} transparent animationType="slide">

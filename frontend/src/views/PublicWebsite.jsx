@@ -52,7 +52,7 @@ const NAV_ITEMS = [
   { id: 'about', label: 'About Us' }
 ];
 
-export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperatorLoginClick, onAdminLoginClick }) => {
+export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperatorLoginClick, onAdminLoginClick, onPrivacyClick }) => {
   // Theme Switcher State (Dark / Light Mode)
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('ub_theme');
@@ -1896,6 +1896,18 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
         {/* Bottom Copyright Strip */}
         <div style={{ width: '100%', maxWidth: '1360px', margin: '36px auto 0 auto', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#94A3B8', flexWrap: 'wrap', gap: '10px' }}>
           <span>© 2026 UltraBlue+ • Ayush Green Energy. All rights reserved.</span>
+          <a
+            href="/privacy-policy"
+            onClick={(e) => {
+              if (onPrivacyClick) {
+                e.preventDefault();
+                onPrivacyClick();
+              }
+            }}
+            style={{ color: '#94A3B8', textDecoration: 'underline' }}
+          >
+            Privacy Policy
+          </a>
           <span>Designed and Developed By <a href="https://nltechsolutions.in" style={{ color: '#FFFFFF', textDecoration: 'none' }}><strong>N&L Tech Solutions</strong></a></span>
           <span>ISO 22241-1 / BIS / ISI Certified • Made in India</span>
         </div>

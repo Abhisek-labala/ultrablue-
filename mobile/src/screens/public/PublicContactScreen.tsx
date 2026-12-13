@@ -17,6 +17,7 @@ import { Colors } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
 import { EnquiryAPI, ProductAPI } from '../../api';
 import { COMPANY_INFO } from '../../config/companyInfo';
+import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
 
 interface PublicContactScreenProps {
   preselectedProduct?: string;
@@ -45,6 +46,7 @@ export const PublicContactScreen: React.FC<PublicContactScreenProps> = ({
 
   const [submitting, setSubmitting] = useState(false);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   useEffect(() => {
     if (preselectedProduct) {
@@ -270,7 +272,18 @@ export const PublicContactScreen: React.FC<PublicContactScreenProps> = ({
         <Text style={styles.footerInfo}>
           {COMPANY_INFO.salesHotline}  •  {COMPANY_INFO.email}
         </Text>
+
+        <TouchableOpacity
+          onPress={() => setShowPrivacy(true)}
+          style={{ alignSelf: 'center', paddingVertical: 6 }}
+        >
+          <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>
+            Privacy Policy
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
+
+      <PrivacyPolicyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
     </KeyboardAvoidingView>
   );
 };

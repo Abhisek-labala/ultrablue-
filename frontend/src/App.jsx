@@ -3,6 +3,7 @@ import { AppHeader } from './components/layout/AppHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
 import { DesignSystemPreview } from './views/DesignSystemPreview';
 import { PublicWebsite } from './views/PublicWebsite';
+import { PrivacyPolicyView } from './views/PrivacyPolicyView';
 import { LoginPage, JWT_AUTH } from './views/LoginPage';
 import { DistributorPortal } from './views/DistributorPortal';
 import { SalesOperatorTerminal } from './views/SalesOperatorTerminal';
@@ -59,6 +60,9 @@ export const ROUTES = [
 
   // Login
   { path: '/login', role: 'login', tab: 'login', aliases: ['/signin', '/register', '/auth'], title: 'Enterprise Security Portal Login', crumbs: [] },
+
+  // Privacy Policy
+  { path: '/privacy-policy', role: 'privacy', tab: 'privacy_policy', aliases: ['/privacy'], title: 'Privacy Policy', crumbs: [] },
 
   // Public Website
   { path: '/', role: 'public', tab: 'public_home', aliases: ['/home', '/index.html'], title: 'UltraBlue+ Genuine DEF & Industrial Lubricants', crumbs: [] }
@@ -187,7 +191,7 @@ function AppContent() {
       const savedPath = sessionStorage.getItem('ub_redirect_after_login');
       if (savedPath) {
         const targetRoute = matchRoute(savedPath);
-        if (targetRoute?.role && targetRoute.role !== 'login' && targetRoute.role !== 'public') {
+        if (targetRoute?.role && targetRoute.role !== 'login' && targetRoute.role !== 'public' && targetRoute.role !== 'privacy') {
           return targetRoute.role;
         }
       }
@@ -312,6 +316,7 @@ function AppContent() {
     else if (newRole === ROLES.OPERATOR) defaultTab = 'pos_billing';
     else if (newRole === 'design_system') defaultTab = 'ds_preview';
     else if (newRole === 'login') defaultTab = 'login';
+    else if (newRole === 'privacy') defaultTab = 'privacy_policy';
     else if (newRole === 'public') defaultTab = 'public_home';
 
     handleTabChange(defaultTab, updateUrl);
@@ -373,6 +378,11 @@ function AppContent() {
     );
   }
 
+  // 1b. If in Privacy Policy Page Mode
+  if (currentRole === 'privacy') {
+    return <PrivacyPolicyView onBack={() => handleRoleChange('public')} />;
+  }
+
   // 2. If in Public Website mode, render clean dedicated website
   if (currentRole === 'public') {
     return (
@@ -391,6 +401,7 @@ function AppContent() {
             try { sessionStorage.setItem('ub_redirect_after_login', '/admin/dashboard'); } catch (e) { }
             handleRoleChange('login');
           }}
+          onPrivacyClick={() => handleRoleChange('privacy')}
         />
       </div>
     );
