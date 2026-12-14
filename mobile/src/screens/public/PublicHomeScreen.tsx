@@ -15,6 +15,7 @@ import { ProductAPI, Product } from '../../api';
 import { COMPANY_INFO } from '../../config/companyInfo';
 import { getApiBaseUrl, DEFAULT_API_URL } from '../../config/constants';
 import { getProductImageSource } from '../../utils/productImage';
+import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
 
 interface PublicHomeScreenProps {
   onNavigateTab: (tab: 'Products' | 'ContactUs', params?: { selectedProduct?: string }) => void;
@@ -30,6 +31,7 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
     DEFAULT_API_URL.replace(/\/api\/?$/, '')
   );
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   useEffect(() => {
     Promise.all([getApiBaseUrl(), ProductAPI.getAll()])
@@ -41,11 +43,12 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
   }, []);
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
       {/* Minimal Hero */}
       <View style={styles.hero}>
         <Text style={styles.heroTitle}>Pure DEF for Modern Fleets</Text>
@@ -166,7 +169,19 @@ export const PublicHomeScreen: React.FC<PublicHomeScreenProps> = ({
           <Text style={styles.quoteBtnText}>Get Quote</Text>
         </TouchableOpacity>
       </View>
+
+      <TouchableOpacity
+        onPress={() => setShowPrivacy(true)}
+        style={{ alignSelf: 'center', paddingVertical: 6 }}
+      >
+        <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>
+          Privacy Policy
+        </Text>
+      </TouchableOpacity>
     </ScrollView>
+
+    <PrivacyPolicyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
+    </View>
   );
 };
 

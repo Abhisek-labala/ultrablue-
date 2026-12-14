@@ -15,6 +15,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { ProductAPI, Product } from '../../api';
 import { getApiBaseUrl, DEFAULT_API_URL } from '../../config/constants';
 import { getProductImageSource } from '../../utils/productImage';
+import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
 
 interface PublicProductsScreenProps {
   onEnquireProduct: (productName: string) => void;
@@ -33,6 +34,7 @@ export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   const loadProducts = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -80,9 +82,10 @@ export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
   }
 
   return (
-    <FlatList
-      style={[styles.container, { backgroundColor: colors.background }]}
-      data={products}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <FlatList
+        style={[styles.container, { backgroundColor: colors.background }]}
+        data={products}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.list}
       showsVerticalScrollIndicator={false}
@@ -169,7 +172,19 @@ export const PublicProductsScreen: React.FC<PublicProductsScreenProps> = ({
           </View>
         );
       }}
+      ListFooterComponent={
+        <TouchableOpacity
+          onPress={() => setShowPrivacy(true)}
+          style={{ alignSelf: 'center', paddingVertical: 12 }}
+        >
+          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>
+            Privacy Policy
+          </Text>
+        </TouchableOpacity>
+      }
     />
+    <PrivacyPolicyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
+    </View>
   );
 };
 

@@ -19,6 +19,7 @@ import { Logo } from '../../components/Logo';
 import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -26,6 +27,7 @@ interface LoginScreenProps {
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
   const { login, serverUrl, setServerUrl, isLoading } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [selectedRole, setSelectedRole] = useState<'operator' | 'distributor' | 'vendor'>('operator');
   const [showVendorRegister, setShowVendorRegister] = useState(false);
@@ -141,13 +143,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        {onBack && (
-          <TouchableOpacity style={styles.backToSiteBtn} onPress={onBack}>
-            <Ionicons name="arrow-back" size={16} color="#94A3B8" />
+      {onBack && (
+        <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 12) + 6 }]}>
+          <TouchableOpacity
+            style={styles.backToSiteBtn}
+            onPress={onBack}
+            activeOpacity={0.75}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons name="arrow-back" size={16} color="#00C8F5" />
             <Text style={styles.backToSiteText}>Back to Website</Text>
           </TouchableOpacity>
-        )}
+        </View>
+      )}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          !onBack && { paddingTop: Math.max(insets.top, 20) + 20 },
+          { paddingBottom: Math.max(insets.bottom, 20) + 20 }
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Brand Header with Web Logo */}
         <View style={styles.header}>
           <Logo size="medium" style={styles.logoWrapper} />
@@ -386,24 +402,31 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
-    paddingTop: 40,
+    paddingTop: 12,
     paddingBottom: 40,
+  },
+  topBar: {
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   backToSiteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    marginBottom: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0, 200, 245, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 200, 245, 0.35)',
   },
   backToSiteText: {
-    color: '#CBD5E1',
+    color: '#00C8F5',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   header: {
     alignItems: 'center',

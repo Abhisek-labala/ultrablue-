@@ -342,7 +342,7 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
 
   return (
     <div
-      className="login-page-container"
+      className={`login-page-container ${isDark ? 'login-dark' : 'login-light'}`}
       style={{
         minHeight: '100vh',
         width: '100%',
@@ -364,11 +364,12 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
       <div
         style={{
           width: '100%',
-          maxWidth: '560px',
+          maxWidth: authMode === 'register' ? '560px' : '480px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          padding: '6px 4px 14px 4px'
+          padding: '6px 4px 14px 4px',
+          transition: 'max-width 0.2s ease'
         }}
       >
         <button
@@ -511,10 +512,11 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
           <div
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               backgroundColor: tabBg,
-              borderRadius: '50px',
-              padding: '3px',
-              gap: '3px',
+              borderRadius: '14px',
+              padding: '4px',
+              gap: '4px',
               border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #CBD5E1'
             }}
           >
@@ -531,10 +533,9 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                   type="button"
                   onClick={() => handleRoleTabChange(tab.id)}
                   style={{
-                    flex: 1,
-                    minWidth: 0,
-                    padding: '8px 4px',
-                    borderRadius: '50px',
+                    flex: '1 1 auto',
+                    padding: '8px 10px',
+                    borderRadius: '10px',
                     border: 'none',
                     backgroundColor: isActive
                       ? (isDark ? 'var(--brand-blue)' : '#FFFFFF')
@@ -542,7 +543,7 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                     color: isActive
                       ? (isDark ? '#FFFFFF' : '#06142F')
                       : (isDark ? '#94A3B8' : '#475569'),
-                    fontSize: 'clamp(9px, 2.7vw, 11px)',
+                    fontSize: '10.5px',
                     fontWeight: isActive ? 800 : 600,
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
@@ -552,13 +553,12 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '4px',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden'
+                    gap: '5px',
+                    whiteSpace: 'nowrap'
                   }}
                 >
                   <tab.icon size={13} style={{ flexShrink: 0 }} color={isActive ? (isDark ? '#FFFFFF' : 'var(--brand-blue)') : 'currentColor'} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</span>
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
