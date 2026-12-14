@@ -198,6 +198,10 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
       title: 'Sales & Plant POS Operator',
       description: 'Real-time retail billing, thermal GST receipts, dispensing nozzle counter'
     },
+    [ROLES.VENDOR]: {
+      title: 'Authorized Vendor Portal',
+      description: 'Record item purchase entries and direct customer sales entries'
+    },
     [ROLES.ADMIN]: {
       title: 'Super Administrator',
       description: 'Master inventory, plant telemetry, CoA certificate signing & ERP ledger'
@@ -276,7 +280,13 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
       }
 
       if (!regForm.companyName.trim()) {
-        throw new Error(selectedRole === 'distributor' ? 'Please provide your Company or Dealership name.' : 'Please provide your Operating Depot Station name.');
+        throw new Error(
+          selectedRole === 'distributor'
+            ? 'Please provide your Company or Dealership name.'
+            : selectedRole === 'vendor'
+              ? 'Please provide your Vendor Business / Shop name.'
+              : 'Please provide your Operating Depot Station name.'
+        );
       }
 
       const response = await AuthAPI.register({
@@ -511,6 +521,7 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
             {[
               { id: ROLES.DISTRIBUTOR, label: 'DISTRIBUTOR', icon: UserCheck },
               { id: ROLES.OPERATOR, label: 'SALES OPERATOR', icon: Store },
+              { id: ROLES.VENDOR, label: 'VENDOR', icon: Briefcase },
               ...(authMode === 'login' ? [{ id: ROLES.ADMIN, label: 'ADMIN', icon: Building2 }] : [])
             ].map(tab => {
               const isActive = selectedRole === tab.id;
@@ -900,7 +911,7 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                     <label style={{ fontSize: '11px', fontWeight: 600, color: textHeading }}>
-                      {selectedRole === 'distributor' ? 'Company Name *' : 'Assigned Depot *'}
+                      {selectedRole === 'distributor' ? 'Company Name *' : selectedRole === 'vendor' ? 'Business / Shop Name *' : 'Assigned Depot *'}
                     </label>
                     {selectedRole === 'distributor' && gstSearchResult && (
                       <span style={{ fontSize: '9px', color: '#16a34a', fontWeight: 600 }}>✓ From GST</span>
@@ -912,7 +923,7 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
                       required
                       value={regForm.companyName}
                       onChange={e => setRegForm({ ...regForm, companyName: e.target.value })}
-                      placeholder={selectedRole === 'distributor' ? 'e.g. Shree Ganesh Fleet Logistics' : 'Bhadrak Depot Dispenser #01'}
+                      placeholder={selectedRole === 'distributor' ? 'e.g. Shree Ganesh Fleet Logistics' : selectedRole === 'vendor' ? 'e.g. Maa Tarini Auto Spares' : 'Bhadrak Depot Dispenser #01'}
                       style={{
                         width: '100%',
                         padding: '9px 10px 9px 30px',

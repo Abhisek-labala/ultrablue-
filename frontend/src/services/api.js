@@ -952,7 +952,7 @@ export function exportToCSV(filename, rows) {
       }).join(separator);
     }).join('\n');
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
@@ -1205,6 +1205,109 @@ export const GstAPI = {
     const json = await res.json();
     if (!res.ok || !json.success) {
       throw new Error(json.message || 'Failed to verify GSTIN.');
+    }
+    return json;
+  }
+};
+
+// ----------------------------------------------------
+// 11. VENDOR MANAGEMENT & ENTRY API
+// ----------------------------------------------------
+const getAuthHeaders = () => {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('ub_jwt_token') : null;
+  return token ? { ...headers, Authorization: `Bearer ${token}` } : headers;
+};
+
+export const VendorAPI = {
+  getAll: async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/vendors`, { headers: getAuthHeaders() });
+      const json = await res.json();
+      return json.data || [];
+    } catch {
+      return [];
+    }
+  },
+
+  create: async (vendorData) => {
+    const res = await fetch(`${API_BASE_URL}/vendors`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(vendorData)
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to create vendor account.');
+    }
+    return json;
+  },
+
+  updateStatus: async (id, status) => {
+    const res = await fetch(`${API_BASE_URL}/vendors/${id}/status`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ status })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to update vendor status.');
+    }
+    return json;
+  },
+
+  resetPin: async (id, newPin) => {
+    const res = await fetch(`${API_BASE_URL}/vendors/${id}/reset-pin`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ newPin })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to reset vendor PIN.');
+    }
+    return json;
+  }
+};
+
+export const VendorEntryAPI = {
+  getPurchases: async (vendorUserId = null) => {
+    const qs = vendorUserId ? `?vendor_user_id=${encodeURIComponent(vendorUserId)}` : '';
+    const res = await fetch(`${API_BASE_URL}/vendor/purchases${qs}`, { headers: getAuthHeaders() });
+    const json = await res.json();
+    if (!res.ok || !json.success) return [];
+    return json.data || [];
+  },
+
+  createPurchase: async (payload) => {
+    const res = await fetch(`${API_BASE_URL}/vendor/purchases`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to record purchase entry.');
+    }
+    return json;
+  },
+
+  getSales: async (vendorUserId = null) => {
+    const qs = vendorUserId ? `?vendor_user_id=${encodeURIComponent(vendorUserId)}` : '';
+    const res = await fetch(`${API_BASE_URL}/vendor/sales${qs}`, { headers: getAuthHeaders() });
+    const json = await res.json();
+    if (!res.ok || !json.success) return [];
+    return json.data || [];
+  },
+
+  createSale: async (payload) => {
+    const res = await fetch(`${API_BASE_URL}/vendor/sales`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to record sales entry.');
     }
     return json;
   }

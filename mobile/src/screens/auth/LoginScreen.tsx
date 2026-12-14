@@ -13,6 +13,7 @@ import {
   Modal,
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { AuthAPI } from '../../api';
 import { Colors } from '../../theme/colors';
 import { Logo } from '../../components/Logo';
 import { PrivacyPolicyModal } from '../../components/PrivacyPolicyModal';
@@ -26,7 +27,14 @@ interface LoginScreenProps {
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
   const { login, serverUrl, setServerUrl, isLoading } = useAuth();
 
-  const [selectedRole, setSelectedRole] = useState<'operator' | 'distributor'>('operator');
+  const [selectedRole, setSelectedRole] = useState<'operator' | 'distributor' | 'vendor'>('operator');
+  const [showVendorRegister, setShowVendorRegister] = useState(false);
+  const [regName, setRegName] = useState('');
+  const [regBusiness, setRegBusiness] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regLoading, setRegLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -46,6 +54,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
       subtitle: 'Wholesale requisitions, live B2B price lists, credit facility ledger',
       icon: 'briefcase-outline' as const,
       demoEmail: 'distributor@ultrablue.in',
+    },
+    vendor: {
+      title: 'Authorized Vendor',
+      subtitle: 'Record item purchase entries and direct customer sales entries',
+      icon: 'storefront-outline' as const,
+      demoEmail: 'vendor@ultrablue.in',
     },
   };
 
@@ -75,7 +89,40 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
     }
   };
 
-  const fillQuickDemo = (role: 'operator' | 'distributor') => {
+  const handleVendorRegister = async () => {
+    if (!regName.trim() || !regBusiness.trim() || !regPhone.trim() || !regEmail.trim() || regPassword.length < 6) {
+      Alert.alert('Required Fields', 'Please fill all fields (password must be at least 6 characters).');
+      return;
+    }
+    try {
+      setRegLoading(true);
+      const res = await AuthAPI.register({
+        fullName: regName.trim(),
+        companyName: regBusiness.trim(),
+        phone: regPhone.trim(),
+        email: regEmail.trim(),
+        password: regPassword,
+        role: 'vendor',
+      });
+      setShowVendorRegister(false);
+      setRegName('');
+      setRegBusiness('');
+      setRegPhone('');
+      setRegEmail('');
+      setRegPassword('');
+      Alert.alert(
+        'Registration Submitted',
+        res?.message || 'Your Vendor account is pending Admin approval before you can sign in.'
+      );
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.message || 'Registration failed.';
+      Alert.alert('Registration Error', msg);
+    } finally {
+      setRegLoading(false);
+    }
+  };
+
+  const fillQuickDemo = (role: 'operator' | 'distributor' | 'vendor') => {
     Haptics.selectionAsync();
     setSelectedRole(role);
     setEmail(roleMeta[role].demoEmail);
@@ -110,9 +157,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
           </Text>
         </View>
 
-        {/* Role Tabs for Mobile (Sales Operator & Distributor Only) */}
+        {/* Role Tabs for Mobile (Sales Operator, Distributor, Vendor) */}
         <View style={styles.roleTabsContainer}>
-          {(['operator', 'distributor'] as const).map((r) => {
+          {(['operator', 'distributor', 'vendor'] as const).map((r) => {
             const isActive = selectedRole === r;
             const meta = roleMeta[r];
             return (
@@ -126,12 +173,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
               >
                 <Ionicons
                   name={meta.icon}
-                  size={16}
+                  size={15}
                   color={isActive ? '#fff' : Colors.textSecondary}
-                  style={{ marginRight: 6 }}
+                  style={{ marginRight: 4 }}
                 />
                 <Text style={[styles.roleTabText, isActive && styles.roleTabTextActive]}>
-                  {r === 'operator' ? 'SALES OPERATOR' : 'DISTRIBUTOR'}
+                  {r === 'operator' ? 'OPERATOR' : r === 'distributor' ? 'DISTRIBUTOR' : 'VENDOR'}
                 </Text>
               </TouchableOpacity>
             );
@@ -194,11 +241,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
               <View style={styles.buttonInner}>
                 <Ionicons name="log-in-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
                 <Text style={styles.submitButtonText}>
-                  Sign In to {selectedRole === 'operator' ? 'POS Terminal' : 'B2B Wholesale Portal'}
+                  Sign In to {selectedRole === 'operator' ? 'POS Terminal' : selectedRole === 'vendor' ? 'Vendor Portal' : 'B2B Wholesale Portal'}
                 </Text>
               </View>
             )}
           </TouchableOpacity>
+
+          {selectedRole === 'vendor' && (
+            <TouchableOpacity
+              onPress={() => setShowVendorRegister(true)}
+              style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 6 }}
+            >
+              <Text style={{ color: Colors.accent, fontSize: 13, fontWeight: '700' }}>
+                New Vendor? Register for Admin Approval
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <TouchableOpacity
@@ -212,6 +270,74 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
       </ScrollView>
 
       <PrivacyPolicyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
+
+      {/* Vendor Self-Registration Modal */}
+      <Modal visible={showVendorRegister} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Vendor Registration</Text>
+              <Text style={styles.modalSubtitle}>
+                Submit your details. Once Admin approves your account, you can log in.
+              </Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Full Name *"
+                placeholderTextColor={Colors.textMuted}
+                value={regName}
+                onChangeText={setRegName}
+              />
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Business / Shop Name *"
+                placeholderTextColor={Colors.textMuted}
+                value={regBusiness}
+                onChangeText={setRegBusiness}
+              />
+              <TextInput
+                style={styles.modalInput}
+                placeholder="10-digit Mobile Number *"
+                placeholderTextColor={Colors.textMuted}
+                keyboardType="phone-pad"
+                value={regPhone}
+                onChangeText={setRegPhone}
+              />
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Email Address *"
+                placeholderTextColor={Colors.textMuted}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={regEmail}
+                onChangeText={setRegEmail}
+              />
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Password (min 6 chars) *"
+                placeholderTextColor={Colors.textMuted}
+                secureTextEntry
+                value={regPassword}
+                onChangeText={setRegPassword}
+              />
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+                <TouchableOpacity
+                  style={[styles.submitButton, { flex: 1, backgroundColor: '#475569' }]}
+                  onPress={() => setShowVendorRegister(false)}
+                >
+                  <Text style={styles.submitButtonText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.submitButton, { flex: 1 }]}
+                  onPress={handleVendorRegister}
+                  disabled={regLoading}
+                >
+                  {regLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>Submit</Text>}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
 
       {/* Server IP Config Modal */}
       <Modal visible={showConfig} transparent animationType="slide">

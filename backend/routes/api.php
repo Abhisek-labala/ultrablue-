@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\TerritoryController;
 use App\Http\Controllers\Api\DistributorOrderController;
 use App\Http\Controllers\Api\GstController;
 use App\Http\Controllers\Api\ShiftReconciliationController;
+use App\Http\Controllers\Api\VendorController;
+use App\Http\Controllers\Api\VendorEntryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -97,6 +99,18 @@ Route::post('/operators', [OperatorController::class, 'store']);
 Route::patch('/operators/{id}/status', [OperatorController::class, 'updateStatus']);
 Route::patch('/operators/{id}/location', [OperatorController::class, 'updateLocation']);
 Route::post('/operators/{id}/reset-pin', [OperatorController::class, 'resetPin']);
+
+// Vendor Management (Admin)
+Route::get('/vendors', [VendorController::class, 'index']);
+Route::post('/vendors', [VendorController::class, 'store']);
+Route::patch('/vendors/{id}/status', [VendorController::class, 'updateStatus']);
+Route::post('/vendors/{id}/reset-pin', [VendorController::class, 'resetPin']);
+
+// Vendor Purchase & Sales Entries
+Route::get('/vendor/purchases', [VendorEntryController::class, 'indexPurchases']);
+Route::post('/vendor/purchases', [VendorEntryController::class, 'storePurchase']);
+Route::get('/vendor/sales', [VendorEntryController::class, 'indexSales']);
+Route::post('/vendor/sales', [VendorEntryController::class, 'storeSale']);
 
 // Enquiries Management
 Route::get('/enquiries', [EnquiryController::class, 'index']);

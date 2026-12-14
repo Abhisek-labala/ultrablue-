@@ -4,7 +4,7 @@ export interface User {
   id: string | number;
   name: string;
   email: string;
-  role: 'admin' | 'distributor' | 'operator';
+  role: 'admin' | 'distributor' | 'operator' | 'vendor';
   phone?: string;
   organization?: string;
   status?: string;
@@ -116,6 +116,17 @@ export interface InventoryItem {
 export const AuthAPI = {
   login: async (email: string, password: string, role?: string) => {
     const res = await apiClient.post('/auth/login', { email, password, role });
+    return res.data;
+  },
+  register: async (payload: {
+    fullName: string;
+    email: string;
+    password: string;
+    role: 'vendor' | 'operator' | 'distributor';
+    companyName: string;
+    phone: string;
+  }) => {
+    const res = await apiClient.post('/auth/register', payload);
     return res.data;
   },
   getMe: async () => {
@@ -304,5 +315,41 @@ export const PromotionAPI = {
   getAll: async (): Promise<Promotion[]> => {
     const res = await apiClient.get('/promotions');
     return res.data?.data || res.data || [];
+  },
+};
+
+// ----------------------------------------------------
+// 7. VENDOR PURCHASE & SALES ENTRY API
+// ----------------------------------------------------
+export const VendorEntryAPI = {
+  getPurchases: async () => {
+    const res = await apiClient.get('/vendor/purchases');
+    return res.data?.data || [];
+  },
+  createPurchase: async (payload: {
+    supplier_bill_no?: string | null;
+    payment_method?: string;
+    payment_ref?: string | null;
+    notes?: string | null;
+    items: Array<{ sku: string; qty: number; unit_price: number }>;
+  }) => {
+    const res = await apiClient.post('/vendor/purchases', payload);
+    return res.data;
+  },
+  getSales: async () => {
+    const res = await apiClient.get('/vendor/sales');
+    return res.data?.data || [];
+  },
+  createSale: async (payload: {
+    customer_name: string;
+    customer_phone: string;
+    vehicle_number: string;
+    payment_method?: string;
+    payment_ref?: string | null;
+    notes?: string | null;
+    items: Array<{ sku: string; qty: number; unit_price: number }>;
+  }) => {
+    const res = await apiClient.post('/vendor/sales', payload);
+    return res.data;
   },
 };

@@ -21,7 +21,7 @@ class AuthController extends Controller
         $validator = Validator::make($request->all(), [
             'email' => 'required|email',
             'password' => 'required|string|min:4',
-            'role' => 'nullable|string|in:admin,operator,distributor'
+            'role' => 'nullable|string|in:admin,operator,distributor,vendor'
         ], [
             'email.required' => 'Email address is required.',
             'email.email' => 'Please enter a valid email format (e.g. name@domain.com).',
@@ -118,7 +118,7 @@ class AuthController extends Controller
             'fullName' => 'required|string|min:3|max:100',
             'email' => 'required|email|max:150',
             'password' => 'required|string|min:6|max:100',
-            'role' => 'required|string|in:operator,distributor',
+            'role' => 'required|string|in:operator,distributor,vendor',
             'companyName' => 'required|string|min:3|max:150',
             'phone' => 'required|string|min:10|max:20',
             'gstin' => 'nullable|string|max:30',

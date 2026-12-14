@@ -7,6 +7,7 @@ import { PrivacyPolicyView } from './views/PrivacyPolicyView';
 import { LoginPage, JWT_AUTH } from './views/LoginPage';
 import { DistributorPortal } from './views/DistributorPortal';
 import { SalesOperatorTerminal } from './views/SalesOperatorTerminal';
+import { VendorPortal } from './views/VendorPortal';
 import { AdminDashboard } from './views/AdminDashboard';
 import { PromotionAPI } from './services/api';
 import { ROLES } from './config/roles';
@@ -30,6 +31,8 @@ export const ROUTES = [
   { path: '/admin/offers', role: 'admin', tab: 'admin_offers', aliases: ['/admin/promotions', '/admin/deals'], title: 'Offers, Promotions & Broadcast Deals', crumbs: [] },
   { path: '/admin/distributors', role: 'admin', tab: 'admin_distributors', aliases: ['/admin/partners', '/admin/b2b'], title: 'Authorized B2B Distributor Accounts & KYC', crumbs: [] },
   { path: '/admin/operators', role: 'admin', tab: 'admin_operators', aliases: ['/admin/staff', '/admin/users'], title: 'Plant & Depot Sales Operator Terminals', crumbs: [] },
+  { path: '/admin/vendors', role: 'admin', tab: 'admin_vendors', aliases: ['/admin/vendor-approvals'], title: 'Vendor Accounts & Approvals', crumbs: [] },
+  { path: '/admin/vendor-entries', role: 'admin', tab: 'admin_vendor_entries', aliases: ['/admin/vendor-sales', '/admin/vendor-purchases'], title: 'Vendor Sales & Purchase Entries', crumbs: [] },
   { path: '/admin/inventory', role: 'admin', tab: 'admin_inventory', aliases: ['/admin/stock', '/admin/depots'], title: 'Multi-Hub Depot Inventory & Batch Allocations', crumbs: [] },
   { path: '/admin/sales', role: 'admin', tab: 'admin_sales', aliases: ['/admin/invoices', '/admin/billing', '/admin/pos-invoices'], title: 'Direct Sales & POS Invoices Register', crumbs: [] },
   { path: '/admin/enquiries', role: 'admin', tab: 'admin_inquiries', aliases: ['/admin/inquiries', '/admin/leads'], title: 'Commercial Customer Enquiries & Bulk Leads', crumbs: [] },
@@ -50,6 +53,12 @@ export const ROUTES = [
   { path: '/operator/stock', role: 'operator', tab: 'stock_check', aliases: ['/operator/inventory'], title: 'Live Depot Stock Verification', crumbs: [] },
   { path: '/operator/sales', role: 'operator', tab: 'sales_history', aliases: ['/operator/invoices', '/operator/history'], title: 'POS Invoices & Dispensing Records', crumbs: [] },
   { path: '/operator/shift', role: 'operator', tab: 'shift_summary', aliases: ['/operator/summary'], title: 'Shift Summary & Cash Collection', crumbs: [] },
+
+  // Vendor Portal Routes
+  { path: '/vendor', role: 'vendor', tab: 'vendor_purchase', exact: true, title: 'Vendor Purchase & Sales Portal', crumbs: [] },
+  { path: '/vendor/purchase', role: 'vendor', tab: 'vendor_purchase', aliases: ['/vendor/purchases'], title: 'Vendor Purchase Entry', crumbs: [] },
+  { path: '/vendor/sales', role: 'vendor', tab: 'vendor_sales', aliases: ['/vendor/pos'], title: 'Vendor Sales Entry', crumbs: [] },
+  { path: '/vendor/history', role: 'vendor', tab: 'vendor_history', aliases: ['/vendor/entries'], title: 'Vendor Entry History', crumbs: [] },
 
   // Design System Routes
   { path: '/design-system', role: 'design_system', tab: 'ds_preview', exact: true, title: 'UltraBlue+ Master Design System & Token Architecture', crumbs: [] },
@@ -87,6 +96,7 @@ export const matchRoute = (pathname) => {
   if (clean.includes('admin') || clean.includes('dashboard')) return ROUTES.find(r => r.tab === 'admin_dashboard');
   if (clean.includes('distributor') || clean.includes('portal')) return ROUTES.find(r => r.tab === 'dist_catalog');
   if (clean.includes('operator') || clean.includes('pos')) return ROUTES.find(r => r.tab === 'pos_billing');
+  if (clean.includes('vendor')) return ROUTES.find(r => r.tab === 'vendor_purchase');
   if (clean.includes('design') || clean.includes('token')) return ROUTES.find(r => r.tab === 'ds_preview');
   if (clean.includes('login') || clean.includes('signin')) return ROUTES.find(r => r.tab === 'login');
 
@@ -115,7 +125,7 @@ export const getRouteForTab = (tabKey, role = null) => {
 // Helper to check if a route requires an authenticated user
 export const isProtectedRoute = (route) => {
   if (!route) return false;
-  return route.role === ROLES.ADMIN || route.role === ROLES.OPERATOR || route.role === ROLES.DISTRIBUTOR;
+  return route.role === ROLES.ADMIN || route.role === ROLES.OPERATOR || route.role === ROLES.DISTRIBUTOR || route.role === ROLES.VENDOR;
 };
 
 // Helper to check if an authenticated user is authorized for a specific route
@@ -128,6 +138,8 @@ export const isAuthorizedForRoute = (user, route) => {
   if (user.role === ROLES.OPERATOR) return route.role === ROLES.OPERATOR;
   // Distributor can only access distributor routes
   if (user.role === ROLES.DISTRIBUTOR) return route.role === ROLES.DISTRIBUTOR;
+  // Vendor can only access vendor routes
+  if (user.role === ROLES.VENDOR) return route.role === ROLES.VENDOR;
   return false;
 };
 
@@ -136,6 +148,7 @@ export const getDefaultRouteForRole = (role) => {
   if (role === ROLES.ADMIN) return getRouteForTab('admin_dashboard', ROLES.ADMIN);
   if (role === ROLES.OPERATOR) return getRouteForTab('pos_billing', ROLES.OPERATOR);
   if (role === ROLES.DISTRIBUTOR) return getRouteForTab('dist_dashboard', ROLES.DISTRIBUTOR);
+  if (role === ROLES.VENDOR) return getRouteForTab('vendor_purchase', ROLES.VENDOR);
   return matchRoute('/');
 };
 
@@ -314,6 +327,7 @@ function AppContent() {
     if (newRole === ROLES.ADMIN) defaultTab = 'admin_dashboard';
     else if (newRole === ROLES.DISTRIBUTOR) defaultTab = 'dist_dashboard';
     else if (newRole === ROLES.OPERATOR) defaultTab = 'pos_billing';
+    else if (newRole === ROLES.VENDOR) defaultTab = 'vendor_purchase';
     else if (newRole === 'design_system') defaultTab = 'ds_preview';
     else if (newRole === 'login') defaultTab = 'login';
     else if (newRole === 'privacy') defaultTab = 'privacy_policy';
@@ -474,6 +488,13 @@ function AppContent() {
           )}
           {currentRole === ROLES.OPERATOR && (
             <SalesOperatorTerminal
+              authUser={authUser}
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+            />
+          )}
+          {currentRole === ROLES.VENDOR && (
+            <VendorPortal
               authUser={authUser}
               activeTab={activeTab}
               onTabChange={handleTabChange}

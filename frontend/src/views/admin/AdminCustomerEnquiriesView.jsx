@@ -355,7 +355,27 @@ export const AdminCustomerEnquiriesView = ({
           </p>
         </div>
 
-        <Button size="sm" variant="secondary" icon={Download} onClick={() => exportToCSV('UltraBlue_Customer_Inquiries', inquiries)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={Download}
+          onClick={() => {
+            const cleanRows = filteredInquiries.map((inq) => ({
+              'Enquiry Code': inq.inquiryNumber || inq.inquiryCode || inq.id || '',
+              'Date': inq.createdAt || inq.date || '',
+              'Contact Name': inq.customerName || inq.name || '',
+              'Company': inq.companyName || inq.company || '',
+              'Phone': inq.phone || '',
+              'Email': inq.email || '',
+              'Destination Hub / City': inq.city || inq.location || '',
+              'Product Requested': inq.productRequested || inq.product || '',
+              'Estimated Volume': inq.estimatedQuantity || inq.quantity || '',
+              'Status': inq.status || '',
+              'Notes / Message': inq.message || ''
+            }));
+            exportToCSV('UltraBlue_Customer_Inquiries', cleanRows);
+          }}
+        >
           Export Enquiries CSV
         </Button>
       </div>

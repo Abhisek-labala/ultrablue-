@@ -5,6 +5,7 @@ import { LaunchScreen } from '../screens/auth/LaunchScreen';
 import { PublicNav } from './PublicNav';
 import { DistributorNav } from './DistributorNav';
 import { OperatorNav } from './OperatorNav';
+import { VendorNav } from './VendorNav';
 
 export const RootNavigator = () => {
   const { user, token, isLoading } = useAuth();
@@ -37,6 +38,10 @@ export const RootNavigator = () => {
 
   if (user.role === 'operator') {
     return <OperatorNav />;
+  }
+
+  if (user.role === 'vendor') {
+    return <VendorNav />;
   }
 
   // Fallback for duty operators

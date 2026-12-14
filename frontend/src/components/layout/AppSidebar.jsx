@@ -60,6 +60,13 @@ export const AppSidebar = ({
           { id: 'shift_summary', label: 'Shift Summary', icon: TrendingUp }
         ];
 
+      case ROLES.VENDOR:
+        return [
+          { id: 'vendor_purchase', label: 'Purchase Entry', icon: Package, badge: 'Inward' },
+          { id: 'vendor_sales', label: 'Sales Entry', icon: ShoppingCart, badge: 'POS' },
+          { id: 'vendor_history', label: 'Entry History', icon: FileText }
+        ];
+
       case ROLES.DISTRIBUTOR:
         return [
           { id: 'dist_dashboard', label: 'B2B Dashboard', icon: LayoutDashboard },
@@ -87,6 +94,8 @@ export const AppSidebar = ({
           { id: 'admin_offers', label: 'Offers & Promotions', icon: Sparkles, badge: 'Deals' },
           { id: 'admin_distributors', label: 'Distributor Accounts', icon: Users, badge: 'B2B' },
           { id: 'admin_operators', label: 'Sales Operators', icon: Shield, badge: 'Active' },
+          { id: 'admin_vendors', label: 'Vendor Accounts', icon: Building2, badge: 'Approval' },
+          { id: 'admin_vendor_entries', label: 'Vendor Sales & Purchases', icon: FileText },
           { id: 'admin_inventory', label: 'Inventory & Refills', icon: Warehouse, badge: 'Multi-Depot' },
           { id: 'admin_sales', label: 'Sales & POS Invoices', icon: ShoppingCart },
           { id: 'admin_inquiries', label: 'Customer Enquiries', icon: MessageSquare, badge: 'Leads' },

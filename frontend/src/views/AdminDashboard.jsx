@@ -4,6 +4,7 @@ import {
   ProductAPI,
   DistributorAPI,
   OperatorAPI,
+  VendorAPI,
   SalesAPI,
   InquiryAPI,
   PromotionAPI,
@@ -19,6 +20,8 @@ import { AdminOffersView } from './admin/AdminOffersView';
 import { AdminInventoryView } from './admin/AdminInventoryView';
 import { AdminDistributorsView } from './admin/AdminDistributorsView';
 import { AdminOperatorsView } from './admin/AdminOperatorsView';
+import { AdminVendorsView } from './admin/AdminVendorsView';
+import { AdminVendorEntriesView } from './admin/AdminVendorEntriesView';
 import { AdminSalesInvoicesView } from './admin/AdminSalesInvoicesView';
 import { AdminCustomerEnquiriesView } from './admin/AdminCustomerEnquiriesView';
 import { AdminReportsAnalyticsView } from './admin/AdminReportsAnalyticsView';
@@ -42,6 +45,8 @@ export const AdminDashboard = ({ authUser, activeTab = 'admin_dashboard', onTabC
   const [products, setProducts] = useState([]);
   const [distributors, setDistributors] = useState([]);
   const [operators, setOperators] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [vendorEntriesFilter, setVendorEntriesFilter] = useState({ vendorId: '', mode: 'sales' });
   const [invoices, setInvoices] = useState([]);
   const [inquiries, setInquiries] = useState([]);
   const [promotions, setPromotions] = useState([]);
@@ -107,6 +112,16 @@ export const AdminDashboard = ({ authUser, activeTab = 'admin_dashboard', onTabC
       ]);
       setOperators(Array.isArray(ops) ? ops : []);
       setLocations(Array.isArray(locs) ? locs : []);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchVendors = async () => {
+    setLoading(true);
+    try {
+      const list = await VendorAPI.getAll().catch(e => { console.warn('Vendors fetch error:', e); return []; });
+      setVendors(Array.isArray(list) ? list : []);
     } finally {
       setLoading(false);
     }
@@ -234,6 +249,9 @@ export const AdminDashboard = ({ authUser, activeTab = 'admin_dashboard', onTabC
       case 'operators':
         fetchOperators();
         break;
+      case 'vendors':
+        fetchVendors();
+        break;
       case 'sales':
         fetchInvoices();
         break;
@@ -278,7 +296,7 @@ export const AdminDashboard = ({ authUser, activeTab = 'admin_dashboard', onTabC
       }).join(','))
     ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
@@ -357,6 +375,29 @@ export const AdminDashboard = ({ authUser, activeTab = 'admin_dashboard', onTabC
             locations={locations}
             onRefresh={fetchOperators}
             onShowToast={showToast}
+            exportToCSV={exportToCSV}
+          />
+        );
+
+      case 'vendors':
+        return (
+          <AdminVendorsView
+            vendors={vendors}
+            onRefresh={fetchVendors}
+            onShowToast={showToast}
+            exportToCSV={exportToCSV}
+            onViewVendorEntries={(vendorId, mode = 'sales') => {
+              setVendorEntriesFilter({ vendorId: vendorId || '', mode });
+              handleNavigate('admin_vendor_entries');
+            }}
+          />
+        );
+
+      case 'vendor_entries':
+        return (
+          <AdminVendorEntriesView
+            initialVendorId={vendorEntriesFilter.vendorId}
+            initialMode={vendorEntriesFilter.mode}
             exportToCSV={exportToCSV}
           />
         );

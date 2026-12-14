@@ -21,6 +21,37 @@ export const AdminSalesInvoicesView = ({
     setIsReceiptModalOpen(true);
   };
 
+  const formatItemsForCsv = (items) => {
+    if (!Array.isArray(items) || items.length === 0) return '';
+    return items
+      .map((i) => {
+        const name = String(i.product_name || i.name || 'Item').trim();
+        const pack = String(i.pack_size || i.packSize || '').trim();
+        const qty = i.quantity ?? i.qty ?? 1;
+        const showPack = pack && pack.toLowerCase() !== name.toLowerCase();
+        return `• ${name}${showPack ? ` (${pack})` : ''} x ${qty}`;
+      })
+      .join('\n');
+  };
+
+  const handleExportCsv = () => {
+    const cleanRows = invoices.map((inv) => ({
+      'Invoice No': inv.invoiceNumber || inv.id || '',
+      'Date': inv.createdAt || inv.date || '',
+      'Customer Name': inv.customerName || '',
+      'Customer Phone': inv.customerPhone || '',
+      'Vehicle Reg': inv.vehicleNo || inv.vehicleNumber || '',
+      'Depot / Hub': inv.location || inv.depotName || '',
+      'Operator': inv.operatorName || '',
+      'Items': formatItemsForCsv(inv.items),
+      'Taxable Amount': Number(inv.taxable || inv.subtotal || 0).toFixed(2),
+      'GST': Number(inv.taxAmount || ((inv.cgst || 0) + (inv.sgst || 0))).toFixed(2),
+      'Grand Total': Number(inv.grandTotal || 0).toFixed(2),
+      'Payment Mode': inv.paymentMethod || ''
+    }));
+    exportToCSV('UltraBlue_Sales_Invoices', cleanRows);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header Action Bar */}
@@ -34,7 +65,7 @@ export const AdminSalesInvoicesView = ({
             Central database ledger of all counter sales, depot dispatches, and QR/UPI settlements.
           </p>
         </div>
-        <Button size="sm" variant="secondary" icon={Download} onClick={() => exportToCSV('UltraBlue_Sales_Invoices', invoices)}>
+        <Button size="sm" variant="secondary" icon={Download} onClick={handleExportCsv}>
           Export Sales Invoices CSV
         </Button>
       </div>
@@ -91,6 +122,30 @@ export const AdminSalesInvoicesView = ({
                 )}
               </div>
             )
+          },
+          {
+            header: 'Items',
+            accessor: 'items',
+            width: '260px',
+            sortable: false,
+            render: (items) => {
+              if (!Array.isArray(items) || items.length === 0) return '—';
+              return (
+                <ul style={{ margin: 0, paddingLeft: '16px', minWidth: '240px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {items.map((i, idx) => {
+                    const name = String(i.product_name || i.name || 'Item').trim();
+                    const pack = String(i.pack_size || i.packSize || '').trim();
+                    const qty = i.quantity ?? i.qty ?? 1;
+                    const showPack = pack && pack.toLowerCase() !== name.toLowerCase();
+                    return (
+                      <li key={idx} style={{ fontSize: '12px', lineHeight: 1.4, whiteSpace: 'nowrap' }}>
+                        {name}{showPack ? ` (${pack})` : ''} × <strong>{qty}</strong>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            }
           },
           {
             header: 'Taxable Amount',
