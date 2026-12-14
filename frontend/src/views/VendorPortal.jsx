@@ -130,8 +130,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
         const skuVal = v.sku || p.sku || p.id;
         const packVal = v.size || v.pack_size || p.capacity || 'Standard';
         const mrpVal = Number(v.mrp ?? v.standard_mrp ?? p.mrp ?? 0);
-        const distVal = Number(v.distributorPrice ?? v.distributor_base_price ?? p.distributorPrice ?? mrpVal);
-        const defaultPrice = currentTab === 'vendor_purchase' ? distVal : mrpVal;
+        const defaultPrice = mrpVal;
 
         list.push({
           sku: skuVal,
@@ -155,7 +154,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
       (item.displaySku && item.displaySku.toLowerCase().includes(q)) ||
       item.packSize.toLowerCase().includes(q)
     );
-  }, [products, searchQuery, currentTab]);
+  }, [products, searchQuery]);
 
   const addToCart = (item) => {
     setCart((prev) => {

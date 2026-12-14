@@ -87,7 +87,7 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
           sku: v.sku,
           productName: p.name,
           packSize: v.size,
-          unitPrice: isPurchase ? Number(v.distributorPrice || v.mrp || 0) : Number(v.mrp || 0),
+          unitPrice: Number(v.mrp ?? p.mrp ?? 0),
           gstRate: Number(v.gstRate || p.gstRate || 18),
           isGstInclusive: v.isGstInclusive ?? p.isGstInclusive ?? true,
         });
@@ -102,7 +102,7 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
         i.sku.toLowerCase().includes(q) ||
         i.packSize.toLowerCase().includes(q)
     );
-  }, [products, searchQuery, isPurchase]);
+  }, [products, searchQuery]);
 
   const cartQtyMap = useMemo(() => {
     const map: Record<string, number> = {};
