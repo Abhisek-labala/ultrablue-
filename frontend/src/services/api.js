@@ -31,6 +31,8 @@ export const ProductAPI = {
         defaultQty: p.default_qty || '1 Unit',
         mrp: parseFloat(p.mrp) || (p.pack_variants?.[0]?.standard_mrp ? parseFloat(p.pack_variants[0].standard_mrp) : 0),
         distributorPrice: parseFloat(p.distributor_price) || (p.pack_variants?.[0]?.distributor_base_price ? parseFloat(p.pack_variants[0].distributor_base_price) : 0),
+        priceLabel: p.price_label || '',
+        rateBadge: p.rate_badge || '',
         isActive: p.is_active !== undefined ? Boolean(p.is_active) : true,
         sortOrder: p.sort_order || 0,
         offerTag: p.offer_tag || null,

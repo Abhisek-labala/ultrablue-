@@ -33,6 +33,8 @@ import { compressImageToWebP } from '../../utils/imageCompressor';
 const CATEGORY_OPTIONS = [
   { value: 'ALL', label: 'All Packaging' },
   { value: 'BUCKETS', label: '20L Buckets' },
+  { value: '5L CANS', label: '5L Cans' },
+  { value: '10L CANS', label: '10L Cans' },
   { value: 'CANS', label: '5L / 10L Cans' },
   { value: 'BARRELS', label: '210L Barrels' },
   { value: 'IBC', label: '1000L IBC Tanks' },
@@ -51,6 +53,7 @@ const INITIAL_FORM = {
   imageUrl: '',
   mrp: '',
   distributorPrice: '',
+  priceLabel: '',
   defaultQty: '',
   isActive: true,
   sortOrder: 1
@@ -316,6 +319,7 @@ export const AdminProductsView = ({
       imageUrl: prod.imageUrl || '',
       mrp: prod.mrp !== undefined && prod.mrp !== null ? prod.mrp : '',
       distributorPrice: prod.distributorPrice !== undefined && prod.distributorPrice !== null ? prod.distributorPrice : '',
+      priceLabel: prod.priceLabel || '',
       defaultQty: prod.defaultQty || '1 Unit',
       isActive: prod.isActive !== false,
       sortOrder: prod.sortOrder || 1
@@ -356,6 +360,7 @@ export const AdminProductsView = ({
         image_url: formData.imageUrl,
         mrp: parseFloat(formData.mrp) || 0,
         distributor_price: parseFloat(formData.distributorPrice) || 0,
+        price_label: formData.priceLabel.trim(),
         default_qty: formData.defaultQty,
         is_active: formData.isActive,
         sort_order: parseInt(formData.sortOrder, 10) || 1
@@ -891,7 +896,8 @@ export const AdminProductsView = ({
                     }}
                     options={[
                       { value: 'BUCKETS', label: 'Buckets (20L)' },
-                      { value: 'CANS', label: 'Cans (5L / 10L)' },
+                      { value: '5L CANS', label: 'Cans (5L)' },
+                      { value: '10L CANS', label: 'Cans (10L)' },
                       { value: 'BARRELS', label: 'Barrels (210L)' },
                       { value: 'IBC', label: 'IBC Tanks (1000L)' },
                       { value: 'BULK', label: 'Bulk Road Tankers' },
@@ -1167,6 +1173,19 @@ export const AdminProductsView = ({
                     error={formErrors.defaultQty}
                   />
                 </div>
+              </div>
+
+              {/* Distributor Portal Price Label */}
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-body)', marginBottom: '4px' }}>
+                  Distributor Price Label
+                </label>
+                <Input
+                  id="prod-input-priceLabel"
+                  placeholder="Distributor Special Price (+18% GST):"
+                  value={formData.priceLabel}
+                  onChange={(e) => setFormData({ ...formData, priceLabel: e.target.value })}
+                />
               </div>
 
               {/* Visibility Switch */}

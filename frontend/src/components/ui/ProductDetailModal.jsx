@@ -15,7 +15,8 @@ export const ProductDetailModal = ({
   isOpen,
   onClose,
   product,
-  onApplyRfq
+  onApplyRfq,
+  isDistributorView = false
 }) => {
   if (!isOpen || !product) return null;
 
@@ -198,9 +199,9 @@ export const ProductDetailModal = ({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <span style={{ fontSize: '11px', color: '#94A3B8', fontWeight: 600 }}>
-                    Wholesale Fleet Rate:
+                    {isDistributorView ? 'Wholesale Fleet Rate:' : 'Suggested Retail Price (MRP):'}
                   </span>
-                  {savings > 0 && (
+                  {isDistributorView && savings > 0 && (
                     <span 
                       style={{
                         backgroundColor: 'rgba(16, 185, 129, 0.15)',
@@ -226,9 +227,9 @@ export const ProductDetailModal = ({
                       letterSpacing: '-0.02em'
                     }}
                   >
-                    ₹ {wholesalePrice > 0 ? wholesalePrice.toLocaleString('en-IN') : mrp.toLocaleString('en-IN')}
+                    ₹ {isDistributorView && wholesalePrice > 0 ? wholesalePrice.toLocaleString('en-IN') : mrp.toLocaleString('en-IN')}
                   </span>
-                  {mrp > 0 && wholesalePrice > 0 && mrp !== wholesalePrice && (
+                  {isDistributorView && mrp > 0 && wholesalePrice > 0 && mrp !== wholesalePrice && (
                     <span style={{ fontSize: '14px', color: '#64748B', textDecoration: 'line-through' }}>
                       ₹ {mrp.toLocaleString('en-IN')} MRP
                     </span>

@@ -95,6 +95,8 @@ class ProductController extends Controller
             'default_qty' => 'required|string|max:100',
             'mrp' => 'required|numeric|gt:0',
             'distributor_price' => 'required|numeric|gt:0|lte:mrp',
+            'price_label' => 'nullable|string|max:150',
+            'rate_badge' => 'nullable|string|max:100',
             'is_active' => 'nullable|boolean',
             'sort_order' => 'nullable|integer',
             'hsn_code' => 'nullable|string',
@@ -148,6 +150,8 @@ class ProductController extends Controller
                 'default_qty' => $request->input('default_qty', ''),
                 'mrp' => $mrp,
                 'distributor_price' => $distributorPrice,
+                'price_label' => $request->input('price_label', ''),
+                'rate_badge' => $request->input('rate_badge', ''),
                 'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
                 'sort_order' => (int) $request->input('sort_order', 1),
                 'hsn_code' => $request->input('hsn_code', '31021000'),
@@ -209,7 +213,7 @@ class ProductController extends Controller
         $fields = [
             'name', 'capacity', 'category', 'short_name', 'badge', 'best_for',
             'description', 'image_url', 'default_qty', 'mrp', 'distributor_price',
-            'is_active', 'sort_order', 'hsn_code', 'gst_rate'
+            'price_label', 'rate_badge', 'is_active', 'sort_order', 'hsn_code', 'gst_rate'
         ];
 
         $updateData = [];

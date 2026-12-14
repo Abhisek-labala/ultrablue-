@@ -1263,6 +1263,7 @@ export const DistributorPortal = ({ authUser, activeTab: externalTab, onTabChang
         isOpen={Boolean(activeQuickViewProduct)}
         onClose={() => setActiveQuickViewProduct(null)}
         product={activeQuickViewProduct}
+        isDistributorView={true}
         onApplyRfq={(prod) => {
           setActiveQuickViewProduct(null);
           handleOrderClick(prod);

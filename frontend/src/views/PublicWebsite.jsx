@@ -513,19 +513,11 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
               <span style={{ fontSize: '11px', color: themeStyles.textMuted, fontWeight: 700 }}>
                 Suggested Retail Price (MRP):
               </span>
-              <span style={{ fontSize: '10px', color: 'var(--brand-cyan)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Direct Factory Rate
-              </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <span style={{ fontSize: '22px', fontWeight: 900, color: themeStyles.textHeading, letterSpacing: '-0.02em' }}>
                 ₹ {Number(pack.mrp || 0).toLocaleString('en-IN')}
               </span>
-              {pack.distributorPrice > 0 && (
-                <span style={{ fontSize: '12px', color: '#10B981', fontWeight: 800 }}>
-                  Wholesale: ₹ {Number(pack.distributorPrice).toLocaleString('en-IN')}
-                </span>
-              )}
             </div>
             {pack.defaultQty && (
               <div style={{ fontSize: '11px', color: themeStyles.textMuted, marginTop: '6px', paddingTop: '6px', borderTop: `1px dashed ${themeStyles.borderColor}`, display: 'flex', justifyContent: 'space-between' }}>

@@ -289,52 +289,66 @@ export const ProductCard = ({
             paddingTop: '12px',
             borderTop: '1px dashed var(--border-medium)',
             display: 'flex',
-            alignItems: 'baseline',
-            justifyContent: 'space-between'
+            flexDirection: 'column',
+            gap: '4px'
           }}
         >
-          <div>
-            <span style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'block' }}>
-              {isDistributorView ? 'Distributor Special Price (+18% GST):' : 'Suggested Retail Price (MRP):'}
-            </span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+          <span
+            style={{
+              fontSize: '10px',
+              color: 'var(--text-muted)',
+              display: 'block',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+            title={isDistributorView ? (product?.priceLabel || 'Distributor Special Price (+18% GST):') : 'Suggested Retail Price (MRP):'}
+          >
+            {isDistributorView ? (product?.priceLabel || 'Distributor Special Price (+18% GST):') : 'Suggested Retail Price (MRP):'}
+          </span>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minWidth: 0 }}>
               <span 
                 style={{ 
                   fontFamily: 'var(--font-family-heading)', 
                   fontSize: '20px', 
                   fontWeight: 800, 
-                  color: isDistributorView ? 'var(--brand-blue)' : 'var(--text-primary)' 
+                  color: isDistributorView ? 'var(--brand-blue)' : 'var(--text-primary)',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 ₹ {price.toLocaleString('en-IN')}
               </span>
               {isDistributorView && (
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', textDecoration: 'line-through' }}>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>
                   ₹ {currentPack.mrp.toLocaleString('en-IN')}
                 </span>
               )}
             </div>
-          </div>
 
-          {isDistributorView ? (
-            <span 
-              style={{
-                fontSize: '10px',
-                fontWeight: 700,
-                color: 'var(--brand-cyan)',
-                backgroundColor: 'rgba(0, 200, 245, 0.1)',
-                border: '1px solid rgba(0, 200, 245, 0.25)',
-                padding: '2px 8px',
-                borderRadius: '50px'
-              }}
-            >
-              Wholesale Rate
-            </span>
-          ) : (
-            <span style={{ fontSize: '10px', color: 'var(--brand-cyan)', fontWeight: 700 }}>
-              Direct Factory Rate
-            </span>
-          )}
+            {isDistributorView ? (
+              <span 
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  color: 'var(--brand-cyan)',
+                  backgroundColor: 'rgba(0, 200, 245, 0.1)',
+                  border: '1px solid rgba(0, 200, 245, 0.25)',
+                  padding: '2px 8px',
+                  borderRadius: '50px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0
+                }}
+              >
+                Wholesale Rate
+              </span>
+            ) : (
+              <span style={{ fontSize: '10px', color: 'var(--brand-cyan)', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                Direct Factory Rate
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
