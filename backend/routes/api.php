@@ -107,6 +107,7 @@ Route::patch('/vendors/{id}/status', [VendorController::class, 'updateStatus']);
 Route::post('/vendors/{id}/reset-pin', [VendorController::class, 'resetPin']);
 
 // Vendor Purchase & Sales Entries
+Route::get('/vendor/inventory', [VendorEntryController::class, 'indexInventory']);
 Route::get('/vendor/purchases', [VendorEntryController::class, 'indexPurchases']);
 Route::post('/vendor/purchases', [VendorEntryController::class, 'storePurchase']);
 Route::get('/vendor/sales', [VendorEntryController::class, 'indexSales']);

@@ -69,6 +69,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
   const [products, setProducts] = useState([]);
   const [purchases, setPurchases] = useState([]);
   const [sales, setSales] = useState([]);
+  const [inventory, setInventory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,14 +95,16 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [prods, purList, saleList] = await Promise.all([
+      const [prods, purList, saleList, invList] = await Promise.all([
         ProductAPI.getAll().catch(() => []),
-        VendorEntryAPI.getPurchases(authUser?.sub || authUser?.id).catch(() => []),
-        VendorEntryAPI.getSales(authUser?.sub || authUser?.id).catch(() => [])
+        VendorEntryAPI.getPurchases().catch(() => []),
+        VendorEntryAPI.getSales().catch(() => []),
+        VendorEntryAPI.getInventory().catch(() => [])
       ]);
       setProducts((prods || []).filter(p => p.isActive !== false));
       setPurchases(Array.isArray(purList) ? purList : []);
       setSales(Array.isArray(saleList) ? saleList : []);
+      setInventory(Array.isArray(invList) ? invList : []);
     } finally {
       setLoading(false);
     }
@@ -116,7 +119,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
     const list = [];
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     products.forEach((p) => {
-      const rawVariants = p.packVariants || p.pack_variants || [];
+      const rawVariants = p.packOptions || p.packVariants || p.pack_variants || [];
       const variants = rawVariants.length > 0
         ? rawVariants
         : [{
@@ -156,11 +159,38 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
     );
   }, [products, searchQuery]);
 
+  const inventoryBySku = useMemo(() => {
+    const map = {};
+    inventory.forEach((row) => {
+      const entry = {
+        purchased: Number(row.purchased_qty || 0),
+        sold: Number(row.sold_qty || 0),
+        available: Number(row.available_qty || 0)
+      };
+      if (row.sku) map[row.sku] = entry;
+      if (row.variant_id && !map[row.variant_id]) map[row.variant_id] = entry;
+      if (row.product_id && !map[row.product_id]) map[row.product_id] = entry;
+    });
+    return map;
+  }, [inventory]);
+
   const addToCart = (item) => {
+    if (currentTab === 'vendor_sales') {
+      const avail = inventoryBySku[item.sku]?.available ?? 0;
+      if (avail <= 0) {
+        toast.warning(`No available stock for ${item.productName} (${item.packSize}). Record a Purchase Entry first.`);
+        return;
+      }
+      const existing = cart.find(c => c.sku === item.sku);
+      if (existing && (Number(existing.qty) || 0) >= avail) {
+        toast.warning(`Only ${avail} unit(s) available in your stock for ${item.productName}.`);
+        return;
+      }
+    }
     setCart((prev) => {
       const existing = prev.find(c => c.sku === item.sku);
       if (existing) {
-        return prev.map(c => c.sku === item.sku ? { ...c, qty: c.qty + 1 } : c);
+        return prev.map(c => c.sku === item.sku ? { ...c, qty: (Number(c.qty) || 0) + 1 } : c);
       }
       return [...prev, { ...item, qty: 1, unitPrice: item.defaultPrice }];
     });
@@ -171,7 +201,38 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
       setCart(prev => prev.filter(c => c.sku !== sku));
       return;
     }
-    setCart(prev => prev.map(c => c.sku === sku ? { ...c, qty } : c));
+    let nextQty = qty;
+    if (currentTab === 'vendor_sales') {
+      const avail = inventoryBySku[sku]?.available ?? 0;
+      if (nextQty > avail) {
+        toast.warning(`Cannot sell more than available stock (${avail}).`);
+        nextQty = Math.max(1, avail);
+      }
+    }
+    setCart(prev => prev.map(c => c.sku === sku ? { ...c, qty: nextQty } : c));
+  };
+
+  const handleQtyInput = (sku, raw) => {
+    if (raw === '') {
+      setCart(prev => prev.map(c => c.sku === sku ? { ...c, qty: '' } : c));
+      return;
+    }
+    const parsed = parseInt(raw, 10);
+    if (!Number.isNaN(parsed)) {
+      let nextQty = Math.max(1, parsed);
+      if (currentTab === 'vendor_sales') {
+        const avail = inventoryBySku[sku]?.available ?? 0;
+        if (avail > 0 && nextQty > avail) {
+          toast.warning(`Only ${avail} unit(s) available in stock.`);
+          nextQty = avail;
+        }
+      }
+      setCart(prev => prev.map(c => c.sku === sku ? { ...c, qty: nextQty } : c));
+    }
+  };
+
+  const handleQtyBlur = (sku) => {
+    setCart(prev => prev.map(c => c.sku === sku && (c.qty === '' || Number(c.qty) < 1) ? { ...c, qty: 1 } : c));
   };
 
   const updateCartPrice = (sku, price) => {
@@ -186,7 +247,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
     let grand = 0;
 
     cart.forEach((item) => {
-      const lineNet = item.unitPrice * item.qty;
+      const lineNet = item.unitPrice * (Number(item.qty) || 0);
       subtotal += lineNet;
       if (item.isGstInclusive) {
         const lineTaxable = lineNet / (1 + item.gstRate / 100);
@@ -202,12 +263,16 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
       }
     });
 
+    const grandTotal = Math.round(grand);
+    const roundOff = Math.round((grandTotal - grand) * 100) / 100;
+
     return {
       subtotal: Math.round(subtotal * 100) / 100,
       taxable: Math.round(taxable * 100) / 100,
       cgst: Math.round((gst / 2) * 100) / 100,
       sgst: Math.round((gst / 2) * 100) / 100,
-      grandTotal: Math.round(grand)
+      roundOff,
+      grandTotal
     };
   }, [cart]);
 
@@ -239,7 +304,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
         notes: notes.trim() || null,
         items: cart.map(c => ({
           sku: c.sku,
-          qty: c.qty,
+          qty: Math.max(1, Number(c.qty) || 1),
           unit_price: c.unitPrice
         }))
       });
@@ -283,7 +348,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
         notes: notes.trim() || null,
         items: cart.map(c => ({
           sku: c.sku,
-          qty: c.qty,
+          qty: Math.max(1, Number(c.qty) || 1),
           unit_price: c.unitPrice
         }))
       });
@@ -410,7 +475,7 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '12px' }}>
               <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>
-                Select Items (Admin Catalog)
+                Select Items
               </h3>
               <div style={{ position: 'relative', width: '240px' }}>
                 <Search size={14} style={{ position: 'absolute', left: '10px', top: '11px', color: 'var(--text-muted)' }} />
@@ -438,38 +503,63 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
               <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>No items found.</p>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
-                {itemOptions.map((item) => (
-                  <div
-                    key={item.sku}
-                    style={{
-                      border: '1px solid var(--border-color)',
-                      borderRadius: '10px',
-                      padding: '12px',
-                      background: 'var(--bg-app)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: '8px'
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                        {item.productName}
+                {itemOptions.map((item) => {
+                  const avail = inventoryBySku[item.sku]?.available ?? 0;
+                  const outOfStock = !isPurchase && avail <= 0;
+                  return (
+                    <div
+                      key={item.sku}
+                      style={{
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '10px',
+                        padding: '12px',
+                        background: 'var(--bg-app)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        opacity: outOfStock ? 0.65 : 1
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                            {item.productName}
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              padding: '2px 6px',
+                              borderRadius: '999px',
+                              whiteSpace: 'nowrap',
+                              background: avail > 0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                              color: avail > 0 ? '#10b981' : '#ef4444'
+                            }}
+                          >
+                            Stock: {avail}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                          {item.packSize}{item.displaySku ? ` • ${item.displaySku}` : ''}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                        {item.packSize}{item.displaySku ? ` • ${item.displaySku}` : ''}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontWeight: 800, color: 'var(--brand-blue)' }}>
+                          ₹{item.defaultPrice.toLocaleString('en-IN')}
+                        </span>
+                        <Button
+                          size="small"
+                          variant="primary"
+                          disabled={outOfStock}
+                          onClick={() => addToCart(item)}
+                        >
+                          <Plus size={14} /> {outOfStock ? 'No Stock' : 'Add'}
+                        </Button>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 800, color: 'var(--brand-blue)' }}>
-                        ₹{item.defaultPrice.toLocaleString('en-IN')}
-                      </span>
-                      <Button size="small" variant="primary" onClick={() => addToCart(item)}>
-                        <Plus size={14} /> Add
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -577,11 +667,29 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
                         title="Unit Price"
                       />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <button type="button" onClick={() => updateCartQty(item.sku, item.qty - 1)} style={{ padding: '4px', cursor: 'pointer' }}>
+                        <button type="button" onClick={() => updateCartQty(item.sku, (Number(item.qty) || 1) - 1)} style={{ padding: '4px', cursor: 'pointer' }}>
                           <Minus size={12} />
                         </button>
-                        <span style={{ minWidth: '20px', textAlign: 'center', fontWeight: 700, fontSize: '12px' }}>{item.qty}</span>
-                        <button type="button" onClick={() => updateCartQty(item.sku, item.qty + 1)} style={{ padding: '4px', cursor: 'pointer' }}>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={item.qty}
+                          onChange={(e) => handleQtyInput(item.sku, e.target.value)}
+                          onBlur={() => handleQtyBlur(item.sku)}
+                          style={{
+                            width: '44px',
+                            padding: '3px 4px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--border-color)',
+                            textAlign: 'center',
+                            fontWeight: 700,
+                            fontSize: '12px'
+                          }}
+                          title="Quantity"
+                          aria-label={`Quantity for ${item.productName}`}
+                        />
+                        <button type="button" onClick={() => updateCartQty(item.sku, (Number(item.qty) || 0) + 1)} style={{ padding: '4px', cursor: 'pointer' }}>
                           <Plus size={12} />
                         </button>
                       </div>
@@ -632,6 +740,14 @@ export const VendorPortal = ({ authUser, activeTab: externalTab, onTabChange }) 
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>CGST + SGST</span>
                 <span>₹{(totals.cgst + totals.sgst).toLocaleString('en-IN')}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Round Off</span>
+                <span style={{ color: Math.abs(totals.roundOff) < 0.001 ? 'var(--text-secondary)' : (totals.roundOff >= 0 ? '#10b981' : '#f59e0b'), fontWeight: 600 }}>
+                  {Math.abs(totals.roundOff) < 0.001
+                    ? '₹0.00'
+                    : (totals.roundOff >= 0 ? `+₹${totals.roundOff.toFixed(2)}` : `-₹${Math.abs(totals.roundOff).toFixed(2)}`)}
+                </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '16px', marginTop: '4px' }}>
                 <span>Grand Total</span>

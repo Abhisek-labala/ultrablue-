@@ -26,18 +26,44 @@ class VendorEntryController extends Controller
         return null;
     }
 
-    private function resolveVendorForWrite(Request $request): ?User
+    private function resolveVendorForWrite(Request $request): array
     {
         $authUser = $this->resolveAuthUser($request);
-        if ($authUser && $authUser->role === User::ROLE_VENDOR) {
-            return $authUser;
+        if (!$authUser) {
+            return ['error' => response()->json(['success' => false, 'message' => 'Authentication required.'], 401)];
         }
-        if ($request->filled('vendor_user_id')) {
-            return User::where('id', $request->input('vendor_user_id'))
+        if ($authUser->role === User::ROLE_VENDOR) {
+            return ['vendor' => $authUser];
+        }
+        if ($authUser->role === User::ROLE_ADMIN && $request->filled('vendor_user_id')) {
+            $target = User::where('id', $request->input('vendor_user_id'))
                 ->where('role', User::ROLE_VENDOR)
                 ->first();
+            if (!$target) {
+                return ['error' => response()->json(['success' => false, 'message' => 'Target vendor not found.'], 404)];
+            }
+            return ['vendor' => $target];
         }
-        return $authUser;
+        return ['error' => response()->json(['success' => false, 'message' => 'Vendor authentication required.'], 403)];
+    }
+
+    private function resolveReadScope(Request $request): array
+    {
+        $authUser = $this->resolveAuthUser($request);
+        if (!$authUser) {
+            return ['error' => response()->json(['success' => false, 'message' => 'Authentication required.'], 401)];
+        }
+        if ($authUser->role === User::ROLE_VENDOR) {
+            // Strict tenant isolation: Vendors can ONLY ever access their own data
+            return ['vendor_user_id' => $authUser->id, 'is_admin' => false];
+        }
+        if ($authUser->role === User::ROLE_ADMIN) {
+            return [
+                'vendor_user_id' => $request->filled('vendor_user_id') ? $request->input('vendor_user_id') : null,
+                'is_admin' => true,
+            ];
+        }
+        return ['error' => response()->json(['success' => false, 'message' => 'Access denied.'], 403)];
     }
 
     /**
@@ -136,17 +162,54 @@ class VendorEntryController extends Controller
     }
 
     /**
+     * Get Per-Vendor Inventory (Strictly isolated per vendor).
+     */
+    public function indexInventory(Request $request)
+    {
+        $scope = $this->resolveReadScope($request);
+        if (!empty($scope['error'])) {
+            return $scope['error'];
+        }
+
+        $query = DB::table('vendor_inventories')
+            ->join('product_pack_variants', 'vendor_inventories.variant_id', '=', 'product_pack_variants.id')
+            ->join('products', 'product_pack_variants.product_id', '=', 'products.id')
+            ->select(
+                'vendor_inventories.id',
+                'vendor_inventories.vendor_user_id',
+                'vendor_inventories.variant_id',
+                'product_pack_variants.product_id',
+                'product_pack_variants.sku',
+                'products.name as product_name',
+                'product_pack_variants.pack_size',
+                'vendor_inventories.purchased_qty',
+                'vendor_inventories.sold_qty',
+                'vendor_inventories.available_qty',
+                'vendor_inventories.updated_at'
+            );
+
+        if (!empty($scope['vendor_user_id'])) {
+            $query->where('vendor_inventories.vendor_user_id', $scope['vendor_user_id']);
+        }
+
+        $inventory = $query->orderBy('products.name')->get();
+
+        return response()->json(['success' => true, 'data' => $inventory]);
+    }
+
+    /**
      * List Vendor Purchase Entries.
      */
     public function indexPurchases(Request $request)
     {
-        $authUser = $this->resolveAuthUser($request);
-        $query = DB::table('vendor_purchases');
+        $scope = $this->resolveReadScope($request);
+        if (!empty($scope['error'])) {
+            return $scope['error'];
+        }
 
-        if ($authUser && $authUser->role === User::ROLE_VENDOR) {
-            $query->where('vendor_user_id', $authUser->id);
-        } elseif ($request->filled('vendor_user_id')) {
-            $query->where('vendor_user_id', $request->input('vendor_user_id'));
+        $query = DB::table('vendor_purchases');
+        if (!empty($scope['vendor_user_id'])) {
+            $query->where('vendor_user_id', $scope['vendor_user_id']);
         }
 
         $purchases = $query->orderBy('created_at', 'desc')->get();
@@ -178,13 +241,11 @@ class VendorEntryController extends Controller
      */
     public function storePurchase(Request $request)
     {
-        $vendor = $this->resolveVendorForWrite($request);
-        if (!$vendor || $vendor->role !== User::ROLE_VENDOR) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Vendor authentication required to record a purchase entry.',
-            ], 403);
+        $resolved = $this->resolveVendorForWrite($request);
+        if (!empty($resolved['error'])) {
+            return $resolved['error'];
         }
+        $vendor = $resolved['vendor'];
 
         $validated = $request->validate([
             'supplier_bill_no' => 'nullable|string|max:100',
@@ -232,6 +293,7 @@ class VendorEntryController extends Controller
                 'updated_at' => now(),
             ]);
 
+            $qtyByVariant = [];
             foreach ($validated['items'] as $item) {
                 $variant = $totals['variants'][$item['sku']];
                 DB::table('vendor_purchase_items')->insert([
@@ -245,6 +307,37 @@ class VendorEntryController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+                $qtyByVariant[$variant->id] = ($qtyByVariant[$variant->id] ?? 0) + (int) $item['qty'];
+            }
+
+            // Increment per-vendor inventory
+            foreach ($qtyByVariant as $variantId => $addedQty) {
+                $existingInv = DB::table('vendor_inventories')
+                    ->where('vendor_user_id', $vendor->id)
+                    ->where('variant_id', $variantId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingInv) {
+                    DB::table('vendor_inventories')
+                        ->where('id', $existingInv->id)
+                        ->update([
+                            'purchased_qty' => (int) $existingInv->purchased_qty + $addedQty,
+                            'available_qty' => (int) $existingInv->available_qty + $addedQty,
+                            'updated_at' => now(),
+                        ]);
+                } else {
+                    DB::table('vendor_inventories')->insert([
+                        'id' => (string) Str::uuid(),
+                        'vendor_user_id' => $vendor->id,
+                        'variant_id' => $variantId,
+                        'purchased_qty' => $addedQty,
+                        'sold_qty' => 0,
+                        'available_qty' => $addedQty,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
 
             $purchase = DB::table('vendor_purchases')->where('id', $purchaseId)->first();
@@ -273,13 +366,14 @@ class VendorEntryController extends Controller
      */
     public function indexSales(Request $request)
     {
-        $authUser = $this->resolveAuthUser($request);
-        $query = DB::table('vendor_sales');
+        $scope = $this->resolveReadScope($request);
+        if (!empty($scope['error'])) {
+            return $scope['error'];
+        }
 
-        if ($authUser && $authUser->role === User::ROLE_VENDOR) {
-            $query->where('vendor_user_id', $authUser->id);
-        } elseif ($request->filled('vendor_user_id')) {
-            $query->where('vendor_user_id', $request->input('vendor_user_id'));
+        $query = DB::table('vendor_sales');
+        if (!empty($scope['vendor_user_id'])) {
+            $query->where('vendor_user_id', $scope['vendor_user_id']);
         }
 
         $sales = $query->orderBy('created_at', 'desc')->get();
@@ -311,13 +405,11 @@ class VendorEntryController extends Controller
      */
     public function storeSale(Request $request)
     {
-        $vendor = $this->resolveVendorForWrite($request);
-        if (!$vendor || $vendor->role !== User::ROLE_VENDOR) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Vendor authentication required to record a sales entry.',
-            ], 403);
+        $resolved = $this->resolveVendorForWrite($request);
+        if (!empty($resolved['error'])) {
+            return $resolved['error'];
         }
+        $vendor = $resolved['vendor'];
 
         $validated = $request->validate([
             'customer_name' => [
@@ -366,6 +458,36 @@ class VendorEntryController extends Controller
                 return response()->json(['success' => false, 'message' => $totals['error']], 422);
             }
 
+            // Aggregate requested quantities per variant and verify vendor's own available stock
+            $requestedByVariant = [];
+            $labelByVariant = [];
+            foreach ($validated['items'] as $item) {
+                $variant = $totals['variants'][$item['sku']];
+                $requestedByVariant[$variant->id] = ($requestedByVariant[$variant->id] ?? 0) + (int) $item['qty'];
+                if (!isset($labelByVariant[$variant->id])) {
+                    $labelByVariant[$variant->id] = $variant->pack_size ? "{$variant->sku} ({$variant->pack_size})" : $variant->sku;
+                }
+            }
+
+            $lockedInventories = [];
+            foreach ($requestedByVariant as $variantId => $reqQty) {
+                $inv = DB::table('vendor_inventories')
+                    ->where('vendor_user_id', $vendor->id)
+                    ->where('variant_id', $variantId)
+                    ->lockForUpdate()
+                    ->first();
+
+                $available = $inv ? (int) $inv->available_qty : 0;
+                if ($reqQty > $available) {
+                    $label = $labelByVariant[$variantId] ?? $variantId;
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Insufficient stock for {$label}. Available: {$available}, Requested: {$reqQty}. Please record a purchase entry first.",
+                    ], 422);
+                }
+                $lockedInventories[$variantId] = $inv;
+            }
+
             $saleId = (string) Str::uuid();
             $saleNumber = $this->generateSequentialNumber('vendor_sales', 'sale_number', 'VSALE');
             $paymentMethod = $validated['payment_method'] ?? 'UPI';
@@ -405,6 +527,18 @@ class VendorEntryController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+            }
+
+            // Deduct sold quantities from per-vendor inventory
+            foreach ($requestedByVariant as $variantId => $soldQty) {
+                $inv = $lockedInventories[$variantId];
+                DB::table('vendor_inventories')
+                    ->where('id', $inv->id)
+                    ->update([
+                        'sold_qty' => (int) $inv->sold_qty + $soldQty,
+                        'available_qty' => max(0, (int) $inv->available_qty - $soldQty),
+                        'updated_at' => now(),
+                    ]);
             }
 
             $sale = DB::table('vendor_sales')->where('id', $saleId)->first();

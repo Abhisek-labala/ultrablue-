@@ -48,6 +48,8 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
   const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
+  const [inventoryBySku, setInventoryBySku] = useState<Record<string, number>>({});
 
   // Purchase-only optional field
   const [supplierBillNo, setSupplierBillNo] = useState('');
@@ -61,11 +63,27 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
   const [paymentRef, setPaymentRef] = useState('');
   const [notes, setNotes] = useState('');
 
-  useEffect(() => {
-    ProductAPI.getAll()
-      .then((list) => setProducts((list || []).filter((p) => p.isActive !== false)))
-      .catch(() => setProducts([]))
+  const loadCatalogAndInventory = () => {
+    Promise.all([
+      ProductAPI.getAll().catch(() => []),
+      VendorEntryAPI.getInventory().catch(() => []),
+    ])
+      .then(([list, invList]) => {
+        setProducts((list || []).filter((p) => p.isActive !== false));
+        const map: Record<string, number> = {};
+        (invList || []).forEach((row: any) => {
+          const avail = Number(row.available_qty || 0);
+          if (row.sku) map[row.sku] = avail;
+          if (row.variant_id && !(row.variant_id in map)) map[row.variant_id] = avail;
+          if (row.product_id && !(row.product_id in map)) map[row.product_id] = avail;
+        });
+        setInventoryBySku(map);
+      })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadCatalogAndInventory();
   }, []);
 
   const itemOptions = useMemo(() => {
@@ -113,6 +131,18 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
   }, [cart]);
 
   const addItem = (item: Omit<CartItem, 'qty'>) => {
+    if (!isPurchase) {
+      const avail = inventoryBySku[item.sku] ?? 0;
+      if (avail <= 0) {
+        Alert.alert('Out of Stock', `No available stock for ${item.productName}. Record a Purchase Entry first.`);
+        return;
+      }
+      const existing = cart.find((c) => c.sku === item.sku);
+      if (existing && existing.qty >= avail) {
+        Alert.alert('Stock Limit', `Only ${avail} unit(s) available in your stock for ${item.productName}.`);
+        return;
+      }
+    }
     Haptics.selectionAsync();
     setCart((prev) => {
       const existing = prev.find((c) => c.sku === item.sku);
@@ -124,12 +154,58 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
   };
 
   const updateQty = (sku: string, delta: number) => {
+    if (!isPurchase && delta > 0) {
+      const avail = inventoryBySku[sku] ?? 0;
+      const current = cart.find((c) => c.sku === sku)?.qty ?? 0;
+      if (current + delta > avail) {
+        Alert.alert('Stock Limit', `Cannot sell more than available stock (${avail}).`);
+        return;
+      }
+    }
     Haptics.selectionAsync();
+    setQtyDrafts((prev) => {
+      if (!(sku in prev)) return prev;
+      const next = { ...prev };
+      delete next[sku];
+      return next;
+    });
     setCart((prev) =>
       prev
         .map((c) => (c.sku === sku ? { ...c, qty: c.qty + delta } : c))
         .filter((c) => c.qty > 0)
     );
+  };
+
+  const handleQtyTextChange = (sku: string, val: string) => {
+    const cleaned = val.replace(/[^0-9]/g, '');
+    if (cleaned === '') {
+      setQtyDrafts((prev) => ({ ...prev, [sku]: '' }));
+      return;
+    }
+    let parsed = Math.max(1, parseInt(cleaned, 10) || 1);
+    if (!isPurchase) {
+      const avail = inventoryBySku[sku] ?? 0;
+      if (avail > 0 && parsed > avail) {
+        Alert.alert('Stock Limit', `Only ${avail} unit(s) available in your stock.`);
+        parsed = avail;
+      }
+    }
+    setQtyDrafts((prev) => {
+      if (!(sku in prev)) return prev;
+      const next = { ...prev };
+      delete next[sku];
+      return next;
+    });
+    setCart((prev) => prev.map((c) => (c.sku === sku ? { ...c, qty: parsed } : c)));
+  };
+
+  const handleQtyEndEditing = (sku: string) => {
+    setQtyDrafts((prev) => {
+      if (!(sku in prev)) return prev;
+      const next = { ...prev };
+      delete next[sku];
+      return next;
+    });
   };
 
   const updateUnitPrice = (sku: string, val: string) => {
@@ -158,10 +234,13 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
         grand += lineNet + lineGst;
       }
     });
+    const grandTotal = Math.round(grand);
+    const roundOff = Math.round((grandTotal - grand) * 100) / 100;
     return {
       taxable: Math.round(taxable * 100) / 100,
       gst: Math.round(gst * 100) / 100,
-      grandTotal: Math.round(grand),
+      roundOff,
+      grandTotal,
     };
   }, [cart]);
 
@@ -221,6 +300,7 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
       setVehicleNo('');
       setPaymentRef('');
       setNotes('');
+      loadCatalogAndInventory();
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to save entry.';
       Alert.alert('Error', msg);
@@ -355,7 +435,7 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
           <View style={styles.sectionHeaderRow}>
             <Ionicons name="pricetags-outline" size={18} color={colors.accent} />
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Select Items (Admin Catalog)
+              Select Items
             </Text>
           </View>
 
@@ -385,20 +465,22 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
             <View style={styles.grid}>
               {itemOptions.map((item) => {
                 const inCartQty = cartQtyMap[item.sku] || 0;
+                const avail = inventoryBySku[item.sku] ?? 0;
+                const outOfStock = !isPurchase && avail <= 0;
                 const showPack =
                   item.packSize &&
                   item.packSize.trim().toLowerCase() !== item.productName.trim().toLowerCase();
-                const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(item.sku));
                 return (
                   <TouchableOpacity
                     key={item.sku}
-                    activeOpacity={0.8}
+                    activeOpacity={outOfStock ? 1 : 0.8}
                     style={[
                       styles.itemCard,
                       {
                         width: cardWidth as any,
                         borderColor: inCartQty > 0 ? colors.accent : colors.border,
                         backgroundColor: colors.background,
+                        opacity: outOfStock ? 0.55 : 1,
                       },
                     ]}
                     onPress={() => addItem(item)}
@@ -407,10 +489,14 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
                       <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={2}>
                         {item.productName}
                       </Text>
-                      <Text style={[styles.itemMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {showPack ? item.packSize : (!isUuid ? item.sku : 'Standard')}
-                        {showPack && !isUuid ? ` • ${item.sku}` : ''}
+                      <Text style={{ fontSize: 10, fontWeight: '700', color: avail > 0 ? '#10B981' : '#EF4444', marginTop: 2 }}>
+                        Stock: {avail}
                       </Text>
+                      {showPack && (
+                        <Text style={[styles.itemMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                          {item.packSize}
+                        </Text>
+                      )}
                     </View>
 
                     <View style={styles.itemFooter}>
@@ -474,7 +560,17 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
                     <TouchableOpacity onPress={() => updateQty(c.sku, -1)} style={styles.qtyBtn}>
                       <Ionicons name="remove" size={14} color="#fff" />
                     </TouchableOpacity>
-                    <Text style={[styles.qtyText, { color: colors.text }]}>{c.qty}</Text>
+                    <TextInput
+                      style={[
+                        styles.qtyInput,
+                        { color: colors.text, borderColor: colors.border, backgroundColor: colors.background },
+                      ]}
+                      keyboardType="number-pad"
+                      value={c.sku in qtyDrafts ? qtyDrafts[c.sku] : String(c.qty)}
+                      onChangeText={(val) => handleQtyTextChange(c.sku, val)}
+                      onEndEditing={() => handleQtyEndEditing(c.sku)}
+                      selectTextOnFocus
+                    />
                     <TouchableOpacity onPress={() => updateQty(c.sku, 1)} style={styles.qtyBtn}>
                       <Ionicons name="add" size={14} color="#fff" />
                     </TouchableOpacity>
@@ -541,6 +637,28 @@ export const VendorEntryScreen: React.FC<Props> = ({ mode }) => {
                 <Text style={[styles.totalSubLabel, { color: colors.textSecondary }]}>GST (CGST + SGST)</Text>
                 <Text style={[styles.totalSubVal, { color: colors.text }]}>
                   ₹{totals.gst.toLocaleString('en-IN')}
+                </Text>
+              </View>
+              <View style={styles.totalRow}>
+                <Text style={[styles.totalSubLabel, { color: colors.textSecondary }]}>Round Off</Text>
+                <Text
+                  style={[
+                    styles.totalSubVal,
+                    {
+                      color:
+                        Math.abs(totals.roundOff) < 0.001
+                          ? colors.textSecondary
+                          : totals.roundOff >= 0
+                          ? '#10B981'
+                          : '#F59E0B',
+                    },
+                  ]}
+                >
+                  {Math.abs(totals.roundOff) < 0.001
+                    ? '₹0.00'
+                    : totals.roundOff >= 0
+                    ? `+₹${totals.roundOff.toFixed(2)}`
+                    : `-₹${Math.abs(totals.roundOff).toFixed(2)}`}
                 </Text>
               </View>
               <View style={[styles.totalDivider, { backgroundColor: colors.border }]} />
@@ -673,7 +791,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyText: { fontSize: 13, fontWeight: '800', minWidth: 18, textAlign: 'center' },
+  qtyInput: {
+    width: 44,
+    borderWidth: 1,
+    borderRadius: 7,
+    paddingHorizontal: 4,
+    paddingVertical: 3,
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
   payRow: { flexDirection: 'row', gap: 8 },
   payChip: {
     flex: 1,

@@ -1270,6 +1270,14 @@ export const VendorAPI = {
 };
 
 export const VendorEntryAPI = {
+  getInventory: async (vendorUserId = null) => {
+    const qs = vendorUserId ? `?vendor_user_id=${encodeURIComponent(vendorUserId)}` : '';
+    const res = await fetch(`${API_BASE_URL}/vendor/inventory${qs}`, { headers: getAuthHeaders() });
+    const json = await res.json();
+    if (!res.ok || !json.success) return [];
+    return json.data || [];
+  },
+
   getPurchases: async (vendorUserId = null) => {
     const qs = vendorUserId ? `?vendor_user_id=${encodeURIComponent(vendorUserId)}` : '';
     const res = await fetch(`${API_BASE_URL}/vendor/purchases${qs}`, { headers: getAuthHeaders() });

@@ -322,6 +322,10 @@ export const PromotionAPI = {
 // 7. VENDOR PURCHASE & SALES ENTRY API
 // ----------------------------------------------------
 export const VendorEntryAPI = {
+  getInventory: async () => {
+    const res = await apiClient.get('/vendor/inventory');
+    return res.data?.data || [];
+  },
   getPurchases: async () => {
     const res = await apiClient.get('/vendor/purchases');
     return res.data?.data || [];
