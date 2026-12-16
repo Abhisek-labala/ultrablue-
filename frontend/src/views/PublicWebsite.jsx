@@ -30,7 +30,8 @@ import {
   Cpu,
   RefreshCw,
   Gauge,
-  Eye
+  Eye,
+  Zap
 } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 import { Button } from '../components/ui/Button';
@@ -1949,25 +1950,56 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
           {promotions.length > 0 && (
             <button
               onClick={() => setIsOfferDrawerOpen(true)}
+              aria-label={`Flash Offers (${promotions.length})`}
+              title={`Flash Offers (${promotions.length})`}
               style={{
-                backgroundColor: '#F59E0B',
-                color: '#06142F',
-                borderRadius: '50px',
-                height: '40px',
-                padding: '0 18px',
-                border: 'none',
+                position: 'relative',
+                background: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 100%)',
+                color: '#040D1E',
+                borderRadius: '50%',
+                width: '54px',
+                height: '54px',
+                padding: 0,
+                border: '2px solid rgba(255, 255, 255, 0.35)',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '8px',
-                boxShadow: '0 6px 20px rgba(245, 158, 11, 0.45)',
-                fontSize: '12px',
-                fontWeight: 900
+                boxShadow: '0 8px 24px rgba(245, 158, 11, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25)',
+                transition: 'transform 0.2s ease, box-shadow 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-3px) scale(1.06)';
+                e.currentTarget.style.boxShadow = '0 12px 28px rgba(245, 158, 11, 0.6), 0 4px 12px rgba(0, 0, 0, 0.3)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                e.currentTarget.style.boxShadow = '0 8px 24px rgba(245, 158, 11, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25)';
               }}
             >
-              <Bell size={16} />
-              <span>Flash Offers ({promotions.length})</span>
+              <Zap size={24} fill="#040D1E" strokeWidth={2.2} />
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-4px',
+                  right: '-4px',
+                  minWidth: '21px',
+                  height: '21px',
+                  padding: '0 5px',
+                  borderRadius: '999px',
+                  backgroundColor: '#EF4444',
+                  color: '#FFFFFF',
+                  border: '2px solid #040D1E',
+                  fontSize: '11px',
+                  fontWeight: 900,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)'
+                }}
+              >
+                {promotions.length}
+              </span>
             </button>
           )}
 
@@ -1978,7 +2010,7 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
             aria-label="Chat on WhatsApp"
             title="WhatsApp"
             style={{
-              background: 'linear-gradient(135deg, #07fba0ff 0%, #06f34cff 100%)',
+              background: 'linear-gradient(135deg, #07fba0ff 0%, #05e83dff 100%)',
               color: '#FFFFFF',
               borderRadius: '50%',
               width: '54px',
