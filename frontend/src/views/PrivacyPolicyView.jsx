@@ -1,10 +1,47 @@
-import React from 'react';
-import { ArrowLeft, ShieldCheck, Lock, FileText, Mail, Phone, MapPin } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, ShieldCheck, Lock, FileText, Mail, Phone, MapPin, Sun, Moon } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 import { COMPANY_INFO } from '../config/companyInfo';
 
 export function PrivacyPolicyView({ onBack }) {
   const effectiveDate = 'December 13, 2026';
+  const [isDark, setIsDark] = useState(() => {
+    const saved = localStorage.getItem('ub_theme');
+    return saved ? saved === 'dark' : false;
+  });
+
+  const toggleTheme = () => {
+    setIsDark((prev) => {
+      const next = !prev;
+      localStorage.setItem('ub_theme', next ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', next ? 'dark' : 'light');
+      return next;
+    });
+  };
+
+  const colors = isDark
+    ? {
+        bg: '#040D1E',
+        card: '#0F223D',
+        surface: '#0B192F',
+        border: '#1E3A5F',
+        text: '#F8FAFC',
+        muted: '#94A3B8',
+        body: '#CBD5E1',
+        accent: '#00C8F5',
+        pillBg: 'rgba(0, 200, 245, 0.1)',
+      }
+    : {
+        bg: '#F8FAFC',
+        card: '#FFFFFF',
+        surface: '#F8FAFC',
+        border: '#E2E8F0',
+        text: '#0F172A',
+        muted: '#475569',
+        body: '#334155',
+        accent: '#0056D2',
+        pillBg: '#F1F5F9',
+      };
 
   const sections = [
     {
@@ -55,7 +92,7 @@ export function PrivacyPolicyView({ onBack }) {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#0F172A' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: colors.bg, color: colors.text }}>
       {/* Top Bar */}
       <header
         style={{
@@ -77,27 +114,48 @@ export function PrivacyPolicyView({ onBack }) {
             gap: '16px',
           }}
         >
-          <Logo size="sm" />
-          <button
-            type="button"
-            onClick={onBack}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              border: '1px solid rgba(255,255,255,0.2)',
-              backgroundColor: 'rgba(255,255,255,0.08)',
-              color: '#FFFFFF',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            <ArrowLeft size={16} />
-            Back to Website
-          </button>
+          <Logo size="sm" variant="dark" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '36px',
+                height: '36px',
+                borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.2)',
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: isDark ? '#FBBF24' : '#7DD3FC',
+                cursor: 'pointer',
+              }}
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 14px',
+                borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.2)',
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#FFFFFF',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <ArrowLeft size={16} />
+              Back to Website
+            </button>
+          </div>
         </div>
       </header>
 
@@ -105,21 +163,21 @@ export function PrivacyPolicyView({ onBack }) {
       <main style={{ maxWidth: '960px', margin: '0 auto', padding: '32px 20px 64px' }}>
         <div
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: colors.card,
             borderRadius: '16px',
-            border: '1px solid #E2E8F0',
+            border: `1px solid ${colors.border}`,
             padding: '28px',
-            boxShadow: '0 4px 20px rgba(15, 23, 42, 0.04)',
+            boxShadow: isDark ? '0 8px 30px rgba(0, 0, 0, 0.35)' : '0 4px 20px rgba(15, 23, 42, 0.04)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#0056D2', fontWeight: 700, fontSize: '13px', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: colors.accent, fontWeight: 700, fontSize: '13px', marginBottom: '8px' }}>
             <ShieldCheck size={18} />
             <span>PRIVACY &amp; DATA PROTECTION</span>
           </div>
-          <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#0F172A', margin: '0 0 8px 0' }}>
+          <h1 style={{ fontSize: '28px', fontWeight: 800, color: colors.text, margin: '0 0 8px 0' }}>
             Privacy Policy — {COMPANY_INFO.brandName}
           </h1>
-          <p style={{ fontSize: '14px', color: '#475569', margin: '0 0 20px 0', lineHeight: 1.6 }}>
+          <p style={{ fontSize: '14px', color: colors.muted, margin: '0 0 20px 0', lineHeight: 1.6 }}>
             Effective Date: <strong>{effectiveDate}</strong> &bull; Operated by{' '}
             <strong>{COMPANY_INFO.name}</strong> ({COMPANY_INFO.brandName}). This Privacy Policy explains how we collect, use, and protect information across the {COMPANY_INFO.brandName} web portal and Android/iOS mobile application.
           </p>
@@ -130,28 +188,28 @@ export function PrivacyPolicyView({ onBack }) {
               flexWrap: 'wrap',
               gap: '12px',
               padding: '12px 16px',
-              backgroundColor: '#F1F5F9',
+              backgroundColor: colors.pillBg,
               borderRadius: '10px',
               marginBottom: '24px',
               fontSize: '13px',
-              color: '#334155',
+              color: colors.body,
             }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Lock size={15} color="#0056D2" /> Encrypted HTTPS in transit
+              <Lock size={15} color={colors.accent} /> Encrypted HTTPS in transit
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <FileText size={15} color="#0056D2" /> No third-party ads or data selling
+              <FileText size={15} color={colors.accent} /> No third-party ads or data selling
             </span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {sections.map((section) => (
               <section key={section.title}>
-                <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#0F172A', margin: '0 0 8px 0' }}>
+                <h2 style={{ fontSize: '17px', fontWeight: 700, color: colors.text, margin: '0 0 8px 0' }}>
                   {section.title}
                 </h2>
-                <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px', color: '#334155', fontSize: '14px', lineHeight: 1.6 }}>
+                <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px', color: colors.body, fontSize: '14px', lineHeight: 1.6 }}>
                   {section.items.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
@@ -165,26 +223,26 @@ export function PrivacyPolicyView({ onBack }) {
                 marginTop: '8px',
                 padding: '18px',
                 borderRadius: '12px',
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                backgroundColor: colors.surface,
+                border: `1px solid ${colors.border}`,
               }}
             >
-              <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#0F172A', margin: '0 0 10px 0' }}>
+              <h2 style={{ fontSize: '17px', fontWeight: 700, color: colors.text, margin: '0 0 10px 0' }}>
                 7. Contact Us
               </h2>
-              <p style={{ fontSize: '14px', color: '#475569', margin: '0 0 10px 0' }}>
+              <p style={{ fontSize: '14px', color: colors.muted, margin: '0 0 10px 0' }}>
                 For privacy questions, data corrections, or account deletion requests, contact:
               </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', color: '#0F172A' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', color: colors.text }}>
                 <div><strong>{COMPANY_INFO.name}</strong> (GSTIN: {COMPANY_INFO.gstin} &bull; CIN: {COMPANY_INFO.cin})</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
-                  <MapPin size={15} color="#0056D2" /> {COMPANY_INFO.plantAddress}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: colors.body }}>
+                  <MapPin size={15} color={colors.accent} /> {COMPANY_INFO.plantAddress}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
-                  <Mail size={15} color="#0056D2" /> <a href={`mailto:${COMPANY_INFO.email}`} style={{ color: '#0056D2', textDecoration: 'none' }}>{COMPANY_INFO.email}</a>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: colors.body }}>
+                  <Mail size={15} color={colors.accent} /> <a href={`mailto:${COMPANY_INFO.email}`} style={{ color: colors.accent, textDecoration: 'none' }}>{COMPANY_INFO.email}</a>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
-                  <Phone size={15} color="#0056D2" /> {COMPANY_INFO.salesHotline}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: colors.body }}>
+                  <Phone size={15} color={colors.accent} /> {COMPANY_INFO.salesHotline}
                 </div>
               </div>
             </section>

@@ -4,6 +4,8 @@ import { AppSidebar } from './components/layout/AppSidebar';
 import { DesignSystemPreview } from './views/DesignSystemPreview';
 import { PublicWebsite } from './views/PublicWebsite';
 import { PrivacyPolicyView } from './views/PrivacyPolicyView';
+import { TermsAndConditionsView } from './views/TermsAndConditionsView';
+import { UserManualsView } from './views/UserManualsView';
 import { LoginPage, JWT_AUTH } from './views/LoginPage';
 import { DistributorPortal } from './views/DistributorPortal';
 import { SalesOperatorTerminal } from './views/SalesOperatorTerminal';
@@ -72,6 +74,12 @@ export const ROUTES = [
 
   // Privacy Policy
   { path: '/privacy-policy', role: 'privacy', tab: 'privacy_policy', aliases: ['/privacy'], title: 'Privacy Policy', crumbs: [] },
+
+  // Terms & Conditions
+  { path: '/terms-and-conditions', role: 'terms', tab: 'terms_and_conditions', aliases: ['/terms', '/terms-of-service'], title: 'Terms & Conditions', crumbs: [] },
+
+  // User Manuals & Documentation
+  { path: '/user-manuals', role: 'user_manuals', tab: 'user_manuals', aliases: ['/manuals', '/docs', '/documentation', '/help'], title: 'UltraBlue+ User Manuals & Documentation', crumbs: [] },
 
   // Public Website
   { path: '/', role: 'public', tab: 'public_home', aliases: ['/home', '/index.html'], title: 'UltraBlue+ Genuine DEF & Industrial Lubricants', crumbs: [] }
@@ -331,6 +339,8 @@ function AppContent() {
     else if (newRole === 'design_system') defaultTab = 'ds_preview';
     else if (newRole === 'login') defaultTab = 'login';
     else if (newRole === 'privacy') defaultTab = 'privacy_policy';
+    else if (newRole === 'terms') defaultTab = 'terms_and_conditions';
+    else if (newRole === 'user_manuals') defaultTab = 'user_manuals';
     else if (newRole === 'public') defaultTab = 'public_home';
 
     handleTabChange(defaultTab, updateUrl);
@@ -397,6 +407,21 @@ function AppContent() {
     return <PrivacyPolicyView onBack={() => handleRoleChange('public')} />;
   }
 
+  // 1b-2. If in Terms & Conditions Page Mode
+  if (currentRole === 'terms') {
+    return <TermsAndConditionsView onBack={() => handleRoleChange('public')} />;
+  }
+
+  // 1c. If in User Manuals Page Mode
+  if (currentRole === 'user_manuals') {
+    return (
+      <UserManualsView
+        onBack={() => handleRoleChange('public')}
+        onLoginClick={() => handleRoleChange('login')}
+      />
+    );
+  }
+
   // 2. If in Public Website mode, render clean dedicated website
   if (currentRole === 'public') {
     return (
@@ -416,6 +441,8 @@ function AppContent() {
             handleRoleChange('login');
           }}
           onPrivacyClick={() => handleRoleChange('privacy')}
+          onTermsClick={() => handleRoleChange('terms')}
+          onUserManualsClick={() => handleRoleChange('user_manuals')}
         />
       </div>
     );

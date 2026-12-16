@@ -635,3 +635,14 @@ a:hover {
   caret-color: #FFFFFF !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+/* Responsive User Manuals Layout */
+@media (max-width: 900px) {
+  .user-manuals-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .user-manuals-grid aside {
+    position: static !important;
+  }
+}

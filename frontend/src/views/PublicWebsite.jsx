@@ -44,6 +44,7 @@ import { OfferNotificationCenter } from '../components/ui/OfferNotificationCente
 import { InquiryAPI, ProductAPI, PromotionAPI, ComplianceAPI } from '../services/api';
 import { COMPANY_INFO } from '../config/companyInfo';
 import { toast } from '../context/ToastContext';
+import { WhatsAppIcon } from '../components/ui/InvoiceModal';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -52,7 +53,7 @@ const NAV_ITEMS = [
   { id: 'about', label: 'About Us' }
 ];
 
-export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperatorLoginClick, onAdminLoginClick, onPrivacyClick }) => {
+export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperatorLoginClick, onAdminLoginClick, onPrivacyClick, onTermsClick, onUserManualsClick }) => {
   // Theme Switcher State (Dark / Light Mode)
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('ub_theme');
@@ -1900,8 +1901,31 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
           >
             Privacy Policy
           </a>
+          <a
+            href="/terms-and-conditions"
+            onClick={(e) => {
+              if (onTermsClick) {
+                e.preventDefault();
+                onTermsClick();
+              }
+            }}
+            style={{ color: '#94A3B8', textDecoration: 'underline' }}
+          >
+            Terms &amp; Conditions
+          </a>
+          <a
+            href="/user-manuals"
+            onClick={(e) => {
+              if (onUserManualsClick) {
+                e.preventDefault();
+                onUserManualsClick();
+              }
+            }}
+            style={{ color: '#94A3B8', textDecoration: 'underline' }}
+          >
+            User Manuals
+          </a>
           <span>Designed and Developed By <a href="https://nltechsolutions.in" style={{ color: '#FFFFFF', textDecoration: 'none' }}><strong>N&L Tech Solutions</strong></a></span>
-          <span>ISO 22241-1 / BIS / ISI Certified • Made in India</span>
         </div>
       </footer>
 
@@ -1913,7 +1937,7 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
           className="floating-quick-actions"
           style={{
             position: 'fixed',
-            bottom: '22px',
+            bottom: '72px',
             right: '22px',
             zIndex: 999,
             display: 'flex',
@@ -1951,25 +1975,33 @@ export const PublicWebsite = ({ onLoginClick, onDistributorLoginClick, onOperato
             href="https://wa.me/919853675971?text=Hello%20Ayush%20Green%20Energy,%20I%20would%20like%20a%20quotation%20for%20UltraBlue%2B%20DEF"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Chat on WhatsApp"
+            title="WhatsApp"
             style={{
-              backgroundColor: '#25D366',
+              background: 'linear-gradient(135deg, #07fba0ff 0%, #06f34cff 100%)',
               color: '#FFFFFF',
-              borderRadius: '50px',
-              height: '42px',
-              padding: '0 18px',
+              borderRadius: '50%',
+              width: '54px',
+              height: '54px',
+              padding: 0,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '8px',
-              boxShadow: '0 6px 22px rgba(37, 211, 102, 0.4)',
+              border: '2px solid rgba(255, 255, 255, 0.28)',
+              boxShadow: '0 8px 24px rgba(9, 230, 90, 0.88), 0 2px 8px rgba(0, 0, 0, 0.25)',
               textDecoration: 'none',
-              fontSize: '13px',
-              fontWeight: 800,
-              transition: 'transform 0.2s ease'
+              transition: 'transform 0.2s ease, box-shadow 0.2s ease'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'translateY(-3px) scale(1.06)';
+              e.currentTarget.style.boxShadow = '0 12px 28px rgba(37, 211, 102, 0.6), 0 4px 12px rgba(0, 0, 0, 0.3)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'translateY(0) scale(1)';
+              e.currentTarget.style.boxShadow = '0 8px 24px rgba(37, 211, 102, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25)';
             }}
           >
-            <MessageCircle size={18} />
-            <span>WhatsApp Dispatch</span>
+            <WhatsAppIcon size={28} />
           </a>
         </div>
       )}
