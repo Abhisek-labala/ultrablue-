@@ -150,6 +150,26 @@ class AuthController extends Controller
         $gstin = strtoupper(trim($request->input('gstin', '')));
         $location = trim($request->input('location', 'Bhadrak Industrial Estate, Odisha'));
 
+        // Strict GSTIN Format & Uniqueness Check for Distributors
+        if ($role === 'distributor') {
+            if (empty($gstin) || !preg_match('/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i', $gstin)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Please enter a valid 15-character GSTIN (e.g. 21AABCU9603R1ZM).'
+                ], 422);
+            }
+
+            $existingGst = DB::table('distributor_profiles')
+                ->whereRaw('UPPER(gstin) = ?', [$gstin])
+                ->first();
+            if ($existingGst) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => "A distributor with GSTIN '{$gstin}' is already registered. Please sign in or contact Admin."
+                ], 409);
+            }
+        }
+
         // Strict Uniqueness Check in PostgreSQL
         $existingUser = User::where('email', $email)->first();
         if ($existingUser) {
@@ -191,7 +211,7 @@ class AuthController extends Controller
                 'contact_person' => $fullName,
                 'phone' => $phone,
                 'email' => $email,
-                'gstin' => $gstin ?: '21AAAAA' . rand(1000, 9999) . 'A1Z5',
+                'gstin' => $gstin,
                 'territory_city' => $territoryCity,
                 'territory_state' => $territoryState,
                 'address' => $request->input('address', $gstRec?->address ?? null),

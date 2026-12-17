@@ -125,6 +125,14 @@ export const AuthAPI = {
     role: 'vendor' | 'operator' | 'distributor';
     companyName: string;
     phone: string;
+    gstin?: string | null;
+    location?: string | null;
+    address?: string | null;
+    business_type?: string | null;
+    registration_date?: string | null;
+    pan_no?: string | null;
+    pincode?: string | null;
+    gst_status?: string | null;
   }) => {
     const res = await apiClient.post('/auth/register', payload);
     return res.data;

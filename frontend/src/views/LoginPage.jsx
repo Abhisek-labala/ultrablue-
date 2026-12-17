@@ -152,6 +152,13 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
     try {
       const res = await GstAPI.verify(rawGstin);
       if (res && res.success) {
+        if (res.is_registered_distributor) {
+          setGstSearchResult(res);
+          const dupMsg = `A distributor with GSTIN '${rawGstin}' is already registered.`;
+          setGstSearchError(dupMsg);
+          toast.error(dupMsg);
+          return;
+        }
         setGstSearchResult(res);
         setGstSearchError('');
         const autoCompanyName = res.data?.trade_name || res.data?.legal_name || res.data?.company_name || '';
@@ -259,6 +266,16 @@ export const LoginPage = ({ onLoginSuccess, onBackToWebsite, initialRole = ROLES
     setLoading(true);
 
     try {
+      if (selectedRole === 'distributor') {
+        const cleanGstin = String(regForm.gstin || '').trim().toUpperCase();
+        if (!cleanGstin || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i.test(cleanGstin)) {
+          throw new Error('Please enter a valid 15-character GSTIN (e.g. 21AABCU9603R1ZM).');
+        }
+        if (gstSearchResult?.is_registered_distributor) {
+          throw new Error(`A distributor with GSTIN '${cleanGstin}' is already registered. Please sign in or contact Admin.`);
+        }
+      }
+
       if (!regForm.fullName.trim() || regForm.fullName.trim().length < 3) {
         throw new Error('Please enter your full name (minimum 3 characters).');
       }
